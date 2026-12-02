@@ -237,7 +237,7 @@ NAS_RELAY_MANAGE_DAEMON=1 sh scripts/install.sh
 
 使用 v3.1 控制台，在「应用商店」点击「刷新商店」即可获取新应用和版本。当前 GitHub Releases 提供 v3.0.0，如需使用 GitHub 商店，请使用支持该功能的 v3.1 构建。 [平台发布记录](https://github.com/JiyeHoo/nas-app-relay/releases)
 
-发布应用时，先上传 Linux ARM64 或 x64 制品到应用的公开 GitHub Release，再向商店提交 `apps/<应用 ID>/manifest.json`。清单合并到 `main` 后，GitHub Actions 会自动更新索引。 [使用与上架指南](docs/app-store.md)
+发布应用时，先上传 Linux ARM64 或 x64 制品到应用的公开 GitHub Release，再向商店提交清单和图标。也可以附带截图，展示在应用详情中。合并到 `main` 后，GitHub Actions 会校验素材并自动更新索引。 [使用与上架指南](docs/app-store.md)
 
 ---
 

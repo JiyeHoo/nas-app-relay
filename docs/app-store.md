@@ -1,6 +1,6 @@
 # 使用应用商店与发布应用
 
-从 NAS App Relay v3.1 开始，用户可以刷新独立的 GitHub 商店来获取新应用和版本。维护者在自己的应用仓库发布制品，再把清单提交到商店。商店已收录 DeepSeek Harness 与 FileBrowser。 [商店仓库](https://github.com/JiyeHoo/nas-app-store) · [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
+从 NAS App Relay v3.1 开始，用户可以刷新独立的 GitHub 商店来获取新应用和版本。维护者在自己的应用仓库发布制品，再把清单和展示素材提交到商店。支持商店素材的控制台会在卡片上显示应用图标，在应用详情显示发布者上传的截图。 [商店仓库](https://github.com/JiyeHoo/nas-app-store) · [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
 
 ## 在控制台安装应用
 
@@ -28,9 +28,16 @@ nas-relay install filebrowser --app-id files --lan --strategy single-binary
 sha256sum linux-arm64-my-app.tar.gz
 ```
 
-### 2. 提交清单
+### 2. 提交清单和展示素材
 
 在商店仓库增加 `apps/<应用 ID>/manifest.json`。目录名和清单的 `id` 应一致，ID 以小写字母开头，可包含小写字母、数字和短横线，最长 63 个字符，末尾须为字母或数字。平台保留 `dsh`、`custom` 和 `relay-system-config`。可从 FileBrowser 清单复制结构。 [FileBrowser 清单](https://github.com/JiyeHoo/nas-app-store/blob/main/apps/filebrowser/manifest.json)
+
+| 素材 | 提交方式 |
+| --- | --- |
+| 应用图标（必填） | 在清单旁上传 `icon.png` 或 `icon.webp`，两者选一，大小不超过 256 KiB。建议使用 256 × 256 的正方形图片。 |
+| 应用截图（选填） | 上传到同目录下的 `screenshots/`。支持 PNG 和 WebP，最多 6 张，每张不超过 2 MiB。文件名用英文字母、数字、短横线或下划线，可以用 `01-home.png`、`02-settings.webp` 排序。 |
+
+素材使用静态图片，单边不超过 4096 像素。截图可以在清单的 `screenshots` 中加标题。例如 `{"title":"应用首页","src":"screenshots/01-home.png"}`。图片会随公开仓库发布，请使用不含令牌、账号和私人内容的界面截图。清单里的 `icon` 可以继续指定一个内置后备图标。
 
 | 清单字段 | 填写要点 |
 | --- | --- |
@@ -48,10 +55,10 @@ sha256sum linux-arm64-my-app.tar.gz
 
 ### 3. 验证上架
 
-在商店仓库根目录用 Node.js 24 校验清单，然后提交清单，对 `main` 发起 PR。维护者合并后，GitHub Actions 会重新生成并提交 `index.json`。索引大小上限为 2 MiB。 [商店 Actions](https://github.com/JiyeHoo/nas-app-store/actions/workflows/build-index.yml)
+在商店仓库根目录用 Node.js 24 校验清单和素材，然后提交对 `main` 的 PR。维护者合并后，GitHub Actions 会生成并提交 `index.json`，记录素材路径、大小和 SHA-256。索引大小上限为 2 MiB，图片由控制台按需获取并校验。 [商店 Actions](https://github.com/JiyeHoo/nas-app-store/actions/workflows/build-index.yml)
 
 ```sh
 node scripts/build-index.mjs
 ```
 
-Actions 成功后，先在公开索引里确认应用 ID 和新版本，再在对应架构的 v3.1 控制台中刷新、安装，并通过网关打开应用。后续发布新版本沿用同一应用 ID，在 `versions` 中加入新条目并按需更新 `defaultVersion`。 [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
+Actions 成功后，在公开索引中确认应用 ID、版本和素材记录。然后在控制台刷新商店，检查卡片图标和详情截图，在目标架构上安装并通过网关打开应用。后续发布新版本沿用同一应用 ID，在 `versions` 中加入新条目并按需更新 `defaultVersion`。 [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
