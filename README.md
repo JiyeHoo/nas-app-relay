@@ -109,7 +109,7 @@ sequenceDiagram
     Note over Client,App: 1. 登录换取路径隔离会话 Cookie（插件与控制面不存储 Gateway Token）
     Client->>GW: POST /openclaw/relay-auth/console-login (Bearer Gateway Token)
     GW-->>GW: OpenClaw 原生 auth:"gateway" 校验通过
-    GW-->>Client: 204 Set-Cookie (HttpOnly; SameSite=Strict; Path=/openclaw/console/)
+    GW-->>Client: 204 Set-Cookie (HttpOnly#59; SameSite=Strict#59; Path=/openclaw/console/)
 
     Note over Client,App: 2. 动态开关渠道或安装应用（零重启 Gateway）
     Client->>GW: PATCH /openclaw/console/api/v1/routes/dsh
