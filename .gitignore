@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.local
+*.log
+*.pid
+*.token
+*.credentials.yaml
+openclaw.local.json
