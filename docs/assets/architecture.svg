@@ -1,143 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-label="NAS App Relay 系统架构与双盘分层存储图">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 436" width="1200" height="436" role="img" aria-label="NAS App Relay 工作原理与双盘存储简图">
   <defs>
-    <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#0f172a"/>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09111e"/>
+      <stop offset="55%" stop-color="#0e1929"/>
+      <stop offset="100%" stop-color="#0b2029"/>
     </linearGradient>
-    <linearGradient id="gwGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0f2c33"/>
+    <radialGradient id="hubGlow" cx="50%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="hubBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#102c34"/>
       <stop offset="100%" stop-color="#0d1e2b"/>
     </linearGradient>
-    <linearGradient id="hddGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.18"/>
+    <linearGradient id="hddBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.16"/>
     </linearGradient>
-    <linearGradient id="emmcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15"/>
-      <stop offset="100%" stop-color="#ea580c" stop-opacity="0.12"/>
+    <linearGradient id="sysBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0.1"/>
     </linearGradient>
-    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
     </marker>
-    <marker id="arrowSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="arrSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
-    </marker>
-    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
     </marker>
   </defs>
 
-  <!-- Outer Frame -->
-  <rect width="1200" height="580" rx="22" fill="url(#canvasBg)"/>
-  <rect x="1" y="1" width="1198" height="578" rx="21" fill="none" stroke="#334155" stroke-width="1.5"/>
+  <!-- Canvas -->
+  <rect width="1200" height="436" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="436" rx="22" fill="url(#hubGlow)"/>
+  <rect x="1" y="1" width="1198" height="434" rx="21" fill="none" stroke="#334155" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="36" y="42" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" font-weight="800">NAS App Relay 3.0 · 双组件热更新架构与双盘分层存储</text>
-  <text x="36" y="64" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13">统一动态网关插件（零重启热加载） + 控制面守护进程 + eMMC 安全区 / 机械硬盘数据盘分离</text>
+  <text x="44" y="46" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="20" font-weight="800">工作原理</text>
+  <text x="44" y="69" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13.5">电脑与手机经 OpenClaw 安全门禁打开 NAS 应用 · 大文件与资源自动存入机械硬盘</text>
 
-  <!-- ==================== COLUMN 1: CLIENTS ==================== -->
-  <rect x="28" y="88" width="246" height="318" rx="16" fill="#111c2d" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="48" y="116" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12" font-weight="700" letter-spacing="0.5">访问终端 · ACCESS CLIENTS</text>
+  <!-- ==================== 1. LEFT: ACCESS DEVICES ==================== -->
+  <!-- PC Card -->
+  <rect x="44" y="102" width="248" height="84" rx="16" fill="#111c2d" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.4"/>
+  <rect x="62" y="122" width="44" height="44" rx="12" fill="#132f33"/>
+  <rect x="72" y="133" width="24" height="16" rx="2.5" fill="none" stroke="#5eead4" stroke-width="2"/>
+  <path d="M 79 154 H 89 M 84 149 V 154" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+  <text x="120" y="141" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="15.5" font-weight="700">家里电脑</text>
+  <text x="120" y="163" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">局域网浏览器直连</text>
 
-  <!-- LAN PC -->
-  <rect x="44" y="134" width="214" height="106" rx="12" fill="#0f172a" stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="1.4"/>
-  <text x="60" y="160" fill="#f1f5f9" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">💻 家庭局域网电脑</text>
-  <text x="60" y="182" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12">浏览器直连 NAS OpenClaw</text>
-  <rect x="52" y="196" width="198" height="28" rx="7" fill="#132a2e"/>
-  <text x="151" y="214" text-anchor="middle" fill="#5eead4" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10">http://&lt;NAS_IP&gt;:8080/openclaw/</text>
+  <!-- Mobile Card -->
+  <rect x="44" y="204" width="248" height="84" rx="16" fill="#111c2d" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4"/>
+  <rect x="62" y="224" width="44" height="44" rx="12" fill="#10273b"/>
+  <rect x="76" y="232" width="16" height="28" rx="3" fill="none" stroke="#7dd3fc" stroke-width="2"/>
+  <circle cx="84" cy="255" r="1.4" fill="#7dd3fc"/>
+  <text x="120" y="243" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="15.5" font-weight="700">Android 手机</text>
+  <text x="120" y="265" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">经迅雷NAS APP 中继</text>
 
-  <!-- Android Thunder App -->
-  <rect x="44" y="258" width="214" height="130" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.4"/>
-  <text x="60" y="284" fill="#f1f5f9" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">📱 Android 手机浏览器</text>
-  <text x="60" y="306" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12">经迅雷私有云 App 加密隧道</text>
-  <rect x="52" y="318" width="198" height="28" rx="7" fill="#0f2538"/>
-  <text x="151" y="336" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10">http://127.0.0.1:5050/openclaw/</text>
-  <text x="60" y="370" fill="#64748b" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">* 127.0.0.1 为手机本机迅雷中继端口</text>
+  <!-- ==================== 2. CENTER: HUB ==================== -->
+  <rect x="394" y="96" width="388" height="198" rx="20" fill="url(#hubBg)" stroke="#14b8a6" stroke-width="1.8"/>
 
-  <!-- ==================== COLUMN 2: OPENCLAW GATEWAY + PLUGIN ==================== -->
-  <rect x="330" y="88" width="380" height="318" rx="16" fill="url(#gwGrad)" stroke="#14b8a6" stroke-opacity="0.65" stroke-width="1.6"/>
-  <text x="350" y="116" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12" font-weight="700" letter-spacing="0.5">OPENCLAW GATEWAY · 统一插件 (nas-app-relay)</text>
+  <!-- Shield Emblem -->
+  <rect x="562" y="114" width="52" height="52" rx="15" fill="url(#tealGrad)"/>
+  <path d="M 588 126 L 601 131 V 141 C 601 149 595 154 588 157 C 581 154 575 149 575 141 V 131 Z" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 583 141 L 586.8 144.8 L 594 137.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- Route 1: Auth -->
-  <rect x="348" y="132" width="344" height="54" rx="10" fill="#0b1522" stroke="#14b8a6" stroke-opacity="0.45"/>
-  <text x="364" y="155" fill="#f8fafc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5" font-weight="700">/openclaw/relay-auth/*</text>
-  <rect x="568" y="141" width="110" height="20" rx="10" fill="#14b8a6" fill-opacity="0.22"/>
-  <text x="623" y="155" text-anchor="middle" fill="#5eead4" font-family="ui-monospace,Consolas,monospace" font-size="10.5">auth: gateway</text>
-  <text x="364" y="175" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5">OpenClaw 原生校验 Token · 签发路径隔离 HttpOnly Cookie</text>
+  <text x="588" y="191" text-anchor="middle" fill="#ffffff" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="17.5" font-weight="800">NAS App Relay 应用中心</text>
+  <text x="588" y="213" text-anchor="middle" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">接入 OpenClaw 网关 · 开关渠道即时生效</text>
 
-  <!-- Route 2: Console -->
-  <rect x="348" y="196" width="344" height="54" rx="10" fill="#0b1522" stroke="#38bdf8" stroke-opacity="0.45"/>
-  <text x="364" y="219" fill="#f8fafc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5" font-weight="700">/openclaw/console/*</text>
-  <rect x="576" y="205" width="102" height="20" rx="10" fill="#38bdf8" fill-opacity="0.2"/>
-  <text x="627" y="219" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,Consolas,monospace" font-size="10.5">Cookie + Bridge</text>
-  <text x="364" y="239" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5">验签管理员会话并透传至控制面 UI / REST / SSE 接口</text>
+  <!-- 3 Clean Text Pills (No Emojis) -->
+  <rect x="418" y="234" width="106" height="34" rx="9" fill="#0b1623" stroke="#2dd4bf" stroke-opacity="0.35"/>
+  <text x="471" y="256" text-anchor="middle" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5" font-weight="600">令牌门禁</text>
 
-  <!-- Route 3: Dynamic Apps -->
-  <rect x="348" y="260" width="344" height="60" rx="10" fill="#0b1522" stroke="#818cf8" stroke-opacity="0.5"/>
-  <text x="364" y="283" fill="#f8fafc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5" font-weight="700">/openclaw/apps/&lt;slug&gt;/*</text>
-  <rect x="572" y="269" width="106" height="20" rx="10" fill="#818cf8" fill-opacity="0.2"/>
-  <text x="625" y="283" text-anchor="middle" fill="#c7d2fe" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" font-weight="600">HTTP + WS 热加载</text>
-  <text x="364" y="305" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5">实时读取 routes.json · 开关渠道/增删应用零重启 Gateway</text>
+  <rect x="535" y="234" width="106" height="34" rx="9" fill="#0b1623" stroke="#38bdf8" stroke-opacity="0.35"/>
+  <text x="588" y="256" text-anchor="middle" fill="#7dd3fc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5" font-weight="600">应用安装</text>
 
-  <!-- Route 4: Legacy Compat -->
-  <rect x="348" y="330" width="344" height="58" rx="10" fill="#0b1522" stroke="#475569" stroke-dasharray="5 4"/>
-  <text x="364" y="353" fill="#e2e8f0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">/openclaw/dsh/* (可选兼容挂载)</text>
-  <text x="364" y="374" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5">默认避让旧插件 dsh-native-browser · 支持一键备份接管</text>
+  <rect x="652" y="234" width="106" height="34" rx="9" fill="#0b1623" stroke="#a78bfa" stroke-opacity="0.35"/>
+  <text x="705" y="256" text-anchor="middle" fill="#c4b5fd" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5" font-weight="600">升级回退</text>
 
-  <!-- ==================== COLUMN 3: DAEMON + MANAGED APPS ==================== -->
-  <rect x="766" y="88" width="406" height="318" rx="16" fill="#111c2d" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="786" y="116" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12" font-weight="700" letter-spacing="0.5">NAS 容器内部 · 127.0.0.1 回环网络（防 SSRF）</text>
+  <!-- ==================== 3. RIGHT: NAS APPS ==================== -->
+  <!-- DSH Card -->
+  <rect x="884" y="102" width="272" height="84" rx="16" fill="#111c2d" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.4"/>
+  <rect x="902" y="122" width="44" height="44" rx="12" fill="url(#tealGrad)"/>
+  <path d="M 924 131 L 927 139 L 935 142 L 927 145 L 924 153 L 921 145 L 913 142 L 921 139 Z" fill="#ffffff"/>
+  <text x="960" y="141" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="15.5" font-weight="700">DeepSeek Harness</text>
+  <text x="960" y="163" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">AI 对话 · 文件预览 · 终端</text>
 
-  <!-- nas-relayd Daemon -->
-  <rect x="784" y="132" width="370" height="118" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.4"/>
-  <text x="800" y="156" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">⚙️ nas-relayd 控制面 (127.0.0.1:3099)</text>
-  <text x="800" y="178" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12">• 进程托管器 (启停 / 退避自愈 / 单应用 CPU &amp; 内存)</text>
-  <text x="800" y="198" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12">• 模板引擎 (一键安装 / 离线包 SHA-256 / 升级自动回退)</text>
-  <text x="800" y="218" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12">• 硬件遥测 (CPU/内存/温度/双盘) · 与 nas-relay CLI 共用内核</text>
-  <text x="800" y="238" fill="#64748b" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">可由 OpenClaw 插件自动托管启停 (NAS_RELAY_MANAGE_DAEMON=1)</text>
+  <!-- More Apps Card -->
+  <rect x="884" y="204" width="272" height="84" rx="16" fill="#111c2d" stroke="#818cf8" stroke-opacity="0.45" stroke-width="1.4"/>
+  <rect x="902" y="224" width="44" height="44" rx="12" fill="#1d2242"/>
+  <rect x="914" y="236" width="8" height="8" rx="2" fill="#a5b4fc"/>
+  <rect x="926" y="236" width="8" height="8" rx="2" fill="#7dd3fc"/>
+  <rect x="914" y="248" width="8" height="8" rx="2" fill="#5eead4"/>
+  <path d="M 930 248 V 256 M 926 252 H 934" stroke="#c7d2fe" stroke-width="2" stroke-linecap="round"/>
+  <text x="960" y="243" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="15.5" font-weight="700">更多 NAS 网页应用</text>
+  <text x="960" y="265" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">商店模板扩展 · 3 步自建接入</text>
 
-  <!-- Managed & Custom Apps -->
-  <rect x="784" y="264" width="370" height="124" rx="12" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.55" stroke-width="1.4"/>
-  <text x="800" y="288" fill="#f8fafc" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">🚀 托管与接入的应用服务 (127.0.0.1:&lt;port&gt;)</text>
+  <!-- ==================== 4. BOTTOM: DUAL STORAGE ==================== -->
+  <!-- System Disk -->
+  <rect x="44" y="332" width="520" height="72" rx="15" fill="url(#sysBg)" stroke="#f59e0b" stroke-opacity="0.5" stroke-width="1.3"/>
+  <text x="66" y="362" fill="#fcd34d" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">系统盘（eMMC）· 轻巧安全区</text>
+  <text x="66" y="387" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">仅存放程序、安全密钥与设置，不占系统盘空间</text>
 
-  <rect x="800" y="302" width="164" height="72" rx="9" fill="#132a2e" stroke="#2dd4bf" stroke-opacity="0.45"/>
-  <text x="812" y="324" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="700">DeepSeek Harness</text>
-  <text x="812" y="344" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="11">127.0.0.1:3089</text>
-  <text x="812" y="362" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">HTTP + WS + 终端</text>
+  <!-- Data HDD -->
+  <rect x="588" y="332" width="568" height="72" rx="15" fill="url(#hddBg)" stroke="#14b8a6" stroke-opacity="0.6" stroke-width="1.3"/>
+  <text x="610" y="362" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14.5" font-weight="700">机械硬盘（数据盘）· 文件管理直接可见</text>
+  <text x="610" y="387" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">文档、图片、音乐与离线安装包默认存这里，支持无损迁移</text>
 
-  <rect x="976" y="302" width="164" height="72" rx="9" fill="#171f36" stroke="#818cf8" stroke-opacity="0.45"/>
-  <text x="988" y="324" fill="#c7d2fe" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="700">更多商店 / 自建应用</text>
-  <text x="988" y="344" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="11">127.0.0.1:&lt;port&gt;</text>
-  <text x="988" y="362" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">统一网关会话保护</text>
-
-  <!-- ==================== BOTTOM TIER: DUAL STORAGE ==================== -->
-  <rect x="28" y="436" width="1144" height="124" rx="16" fill="#111c2d" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="48" y="460" fill="#94a3b8" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12" font-weight="700" letter-spacing="0.5">双盘分层存储架构 · DUAL-TIER STORAGE</text>
-
-  <!-- eMMC Box -->
-  <rect x="46" y="472" width="520" height="74" rx="12" fill="url(#emmcGrad)" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.3"/>
-  <text x="64" y="497" fill="#fcd34d" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" font-weight="700">⚡ 系统盘私有安全区 (eMMC · 权限 0700 / 0600)</text>
-  <text x="64" y="518" fill="#e2e8f0" font-family="ui-monospace,Consolas,monospace" font-size="11">$NAS_RELAY_ROOT/{state/routes.json, secrets/, apps/*/run/launch.token}</text>
-  <text x="64" y="535" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">仅存放密钥、热配置快照与轻量运行态（&lt; 20 MB，满足严格 POSIX 权限校验）</text>
-
-  <!-- HDD Box -->
-  <rect x="586" y="472" width="568" height="74" rx="12" fill="url(#hddGrad)" stroke="#14b8a6" stroke-opacity="0.65" stroke-width="1.3"/>
-  <text x="604" y="497" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="14" font-weight="700">💾 机械硬盘数据盘 (NAS 共享文件夹 · 用户直接可见)</text>
-  <text x="604" y="518" fill="#e2e8f0" font-family="ui-monospace,Consolas,monospace" font-size="11">&lt;HDD_SHARE&gt;/NAS应用数据/{&lt;AppWorkspace&gt;, _cache/&lt;sha256&gt;}</text>
-  <text x="604" y="535" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11">存放应用工作区、文档、图片、音乐与 99 MB 级离线安装包缓存 · 支持无损迁移与切回</text>
-
-  <!-- ==================== CONNECTORS ==================== -->
-  <!-- Clients -> Gateway -->
-  <path d="M 258 187 C 294 187, 294 218, 328 218" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#arrowTeal)"/>
-  <path d="M 258 320 C 294 320, 294 290, 328 290" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowSky)"/>
-
-  <!-- Gateway -> Daemon & Apps -->
-  <path d="M 692 223 L 780 192" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowSky)"/>
-  <path d="M 692 290 L 780 326" fill="none" stroke="#2dd4bf" stroke-width="2.2" marker-end="url(#arrowTeal)"/>
-
-  <!-- Daemon -> Storage (Atomic routes.json + HDD data) -->
-  <path d="M 850 406 L 850 468" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowTeal)"/>
-  <path d="M 506 406 L 506 468" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowAmber)"/>
-  <text x="390" y="425" fill="#fcd34d" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5" font-weight="600">热加载 routes.json</text>
-  <text x="862" y="425" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.5" font-weight="600">工作区与离线缓存直落数据盘</text>
+  <!-- ==================== FLOW CONNECTORS ==================== -->
+  <path d="M 294 144 C 344 144, 344 176, 390 176" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrTeal)"/>
+  <path d="M 294 246 C 344 246, 344 214, 390 214" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrSky)"/>
+  <path d="M 784 176 C 834 176, 834 144, 880 144" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrTeal)"/>
+  <path d="M 784 214 C 834 214, 834 246, 880 246" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrSky)"/>
+  <path d="M 1020 290 L 1020 328" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-dasharray="5 5" marker-end="url(#arrTeal)"/>
+  <text x="1032" y="314" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="12" font-weight="600">大文件直落硬盘</text>
 </svg>

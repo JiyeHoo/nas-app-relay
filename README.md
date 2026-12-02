@@ -1,30 +1,28 @@
 <div align="center">
 
 <picture>
-  <img src="docs/assets/hero-banner.svg" width="100%" alt="NAS App Relay · 迅雷 NAS 应用中心 v3.0">
+  <img src="docs/assets/hero-banner.svg" width="100%" alt="NAS App Relay 社区第三方开源 NAS 应用管理控制台">
 </picture>
 
 <br>
 
-[![Release v3.0.0](https://img.shields.io/badge/release-v3.0.0-0d9488?style=for-the-badge&logo=github)](https://github.com/JiyeHoo/nas-app-relay/releases/latest)
-[![Tested on NE200](https://img.shields.io/badge/tested%20on-Xunlei%20NE200%20ARM64-0284c7?style=for-the-badge)](#verification)
-[![Tests 107 Passing](https://img.shields.io/badge/tests-107%20passing-10b981?style=for-the-badge)](test)
-[![Node.js >= 24.9.0](https://img.shields.io/badge/node.js-%3E%3D%2024.9.0-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](package.json)
-[![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0-6366f1?style=for-the-badge)](package.json)
-[![License MIT](https://img.shields.io/badge/license-MIT-475569?style=for-the-badge)](LICENSE)
-
-<br>
-
-**为迅雷私有云 NE200 与 OpenClaw 打造的开源 NAS 应用管理中心。**<br>
-统一管理应用商店安装、局域网 / Android 迅雷中继转发、实时硬件监控，以及**机械硬盘与系统盘双盘分层存储**。
+[![Release v3.0.0](https://img.shields.io/badge/release-v3.0.0-0d9488?style=flat-square)](https://github.com/JiyeHoo/nas-app-relay/releases/latest)
+[![NE200 ARM64](https://img.shields.io/badge/tested%20on-NE200%20ARM64-0284c7?style=flat-square)](#verification)
+[![Tests 107 Passing](https://img.shields.io/badge/tests-107%20passing-10b981?style=flat-square)](test)
+[![License MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](LICENSE)
 
 <p>
-  <a href="#features">✨ 核心特性</a>　·　
-  <a href="#architecture">🏛 系统架构</a>　·　
-  <a href="#gallery">📸 真机截图</a>　·　
-  <a href="#install">🚀 快速安装</a>　·　
-  <a href="#cli">🧭 CLI 速查</a>　·　
-  <a href="docs/console-deploy.md">📖 部署手册</a>
+  <strong>社区第三方开源的 NAS 应用管理控制台</strong>，适配迅雷私有云 NE200 与 OpenClaw 网关。<br>
+  在电脑与手机上统一管理应用安装、访问转发、设备性能监控，以及机械硬盘与系统盘双盘分层存储。
+</p>
+
+<p>
+  <a href="#features">核心特性</a>　·　
+  <a href="#architecture">工作原理</a>　·　
+  <a href="#gallery">真机截图</a>　·　
+  <a href="#install">快速安装</a>　·　
+  <a href="#cli">CLI 速查</a>　·　
+  <a href="docs/console-deploy.md">部署手册</a>
 </p>
 
 </div>
@@ -34,42 +32,42 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/console/dashboard-dark.png">
-    <img src="docs/assets/console/dashboard-light.png" width="100%" alt="迅雷 NAS 应用中心宽屏首页，自动适配 GitHub 浅色与深色主题">
+    <img src="docs/assets/console/dashboard-light.png" width="100%" alt="NAS 应用中心宽屏首页，自动适配 GitHub 浅色与深色主题">
   </picture>
   <br>
-  <sub><b>NE200 真机实拍</b> · 自动适配 GitHub 浅色 / 深色主题 · 上方实时呈现 CPU 波形 / 内存 / 负载 / 双盘余量，下方一键打开工作区</sub>
+  <sub><b>NE200 真机实拍</b> · 自动适配 GitHub 浅色 / 深色主题 · 实时呈现 CPU、内存、负载与双盘余量</sub>
 </p>
 
 <a id="features"></a>
-## ✨ 核心特性
+## 核心特性
 
 <table>
   <tr>
     <td width="33.3%" valign="top">
-      <h4>🏪 应用商店与自建接入</h4>
+      <h4>应用商店与自建接入</h4>
       <p>一键安装 <b>DeepSeek Harness (DSH)</b>，支持联网下载与 <b>SHA-256 离线包导入</b>；内置 3 步向导，零代码接入任意本地网页服务，老设备亦可零中断关联已有 DSH。</p>
     </td>
     <td width="33.3%" valign="top">
-      <h4>🔀 动态光流网关（零重启）</h4>
-      <p>统一 OpenClaw 插件热加载 <code>routes.json</code>，日常开关电脑/手机渠道或增删应用<b>无需重启 Gateway</b>；可视化动态光流拓扑与通路诊断让转发流向一目了然。</p>
+      <h4>动态光流网关（零重启）</h4>
+      <p>统一 OpenClaw 插件热加载 <code>routes.json</code>，日常开关电脑/手机渠道或增删应用<b>无需重启 Gateway</b>；可视化访问流向与通路诊断清晰直观。</p>
     </td>
     <td width="33.3%" valign="top">
-      <h4>💾 机械硬盘 / eMMC 双盘分层</h4>
-      <p>自动识别机械硬盘共享卷与系统盘，将工作区、文档、图片、音乐与离线缓存直落数据盘 <code>NAS应用数据</code>（迅雷文件管理可见），仅将密钥与配置留在系统盘保护区，支持无损迁移。</p>
+      <h4>机械硬盘 / eMMC 双盘分层</h4>
+      <p>自动识别机械硬盘共享卷与系统盘，将工作区、文档、图片、音乐与离线缓存写入数据盘 <code>NAS应用数据</code>（文件管理直接可见），仅将密钥与配置留在系统盘保护区，支持无损迁移。</p>
     </td>
   </tr>
   <tr>
     <td width="33.3%" valign="top">
-      <h4>📊 实时硬件与单应用遥测</h4>
-      <p>首页直接展示 ARM64 处理器占用与折线波形、芯片温度、内存、GPU/系统负载以及双盘余量；每个托管应用独立呈现 CPU 与内存占用。</p>
+      <h4>实时硬件与单应用监控</h4>
+      <p>首页实时展示 ARM64 处理器占用与波形、芯片温度、内存、GPU/系统负载及双盘余量；每个托管应用独立呈现 CPU 与内存占用。</p>
     </td>
     <td width="33.3%" valign="top">
-      <h4>🔄 平滑升级与秒级回退</h4>
-      <p>不可变版本目录 + 原子软链切换；升级异常自动回切旧版，保留历史版本随时一键回到旧版；卸载应用<b>默认保留会话与机械硬盘数据</b>。</p>
+      <h4>平滑升级与一键回退</h4>
+      <p>不可变版本目录配合原子软链切换；升级异常自动回切旧版，保留历史版本随时一键回到旧版；卸载应用<b>默认保留会话与机械硬盘数据</b>。</p>
     </td>
     <td width="33.3%" valign="top">
-      <h4>🔒 零外部依赖 &amp; 纵深安全</h4>
-      <p>全栈纯 Node.js ESM 与零外网 CDN 离线前端；绝不保存 OpenClaw Gateway Token，严格限制 <code>127.0.0.1</code> 上游防 SSRF、路径防穿越、Cookie 路径隔离与 <code>0600</code> 日志脱敏。</p>
+      <h4>零外部依赖与安全隔离</h4>
+      <p>纯 Node.js ESM 与离线前端，无外网 CDN 依赖；绝不保存 OpenClaw Gateway Token，严格限制 <code>127.0.0.1</code> 上游防 SSRF、Cookie 路径隔离与 <code>0600</code> 日志脱敏。</p>
     </td>
   </tr>
 </table>
@@ -77,15 +75,20 @@
 ---
 
 <a id="architecture"></a>
-## 🏛 系统架构与双盘存储
+## 工作原理与双盘存储
 
-应用中心由 **OpenClaw 统一动态转发插件（`nas-app-relay`）** 与 **控制面守护进程（`nas-relayd`）** 协同工作，并与命令行工具 `nas-relay` 共用同一核心引擎与状态目录：
+电脑和手机分别通过局域网与 **迅雷NAS APP** 进入 OpenClaw 安全门禁，统一打开 NAS 应用；程序与安全配置留在系统盘，文档、图片、音乐与离线安装包自动存入机械硬盘：
 
 <p align="center">
   <a href="docs/assets/architecture.svg">
-    <img src="docs/assets/architecture.svg" width="100%" alt="NAS App Relay 3.0 双组件热更新架构与双盘分层存储图">
+    <img src="docs/assets/architecture.svg" width="100%" alt="NAS App Relay 工作原理与双盘存储简图">
   </a>
 </p>
+
+<details>
+<summary><b>开发者向：查看核心模块组成与鉴权热更新时序</b></summary>
+
+<br>
 
 | 核心模块 | 目录 | 职责说明 |
 | --- | --- | --- |
@@ -93,34 +96,31 @@
 | **控制面守护进程** | [`packages/daemon`](packages/daemon) | 监听 `127.0.0.1:3099`，提供 REST/SSE API 与静态前端托管，支持由 OpenClaw 插件自动托管启停 |
 | **核心引擎** | [`packages/core`](packages/core) | 进程托管与退避自愈、双盘存储发现与迁移、硬件/进程遥测、模板安装升级回退、5 步入口诊断 |
 | **离线响应式界面** | [`packages/ui`](packages/ui) | 零构建、零外网 CDN，内置浅/深色双主题、离线 SVG 二维码、动态光流画布与内置「使用指南」 |
-| **命令行工具与模板** | [`packages/cli`](packages/cli) · [`templates`](templates) | 提供与 Web 控制台完全一致的运维命令（`nas-relay`）及声明式应用安装清单（`manifest.json`） |
-
-<details>
-<summary><b>展开查看：鉴权与热更新请求时序图（Mermaid）</b></summary>
+| **命令行工具与模板** | [`packages/cli`](packages/cli) · [`templates`](templates) | 提供与 Web 控制台一致的运维命令（`nas-relay`）及声明式应用安装清单（`manifest.json`） |
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as 💻 电脑 / 📱 Android 浏览器
-    participant GW as 🛡 OpenClaw Gateway (nas-app-relay)
-    participant Daemon as ⚙️ nas-relayd (127.0.0.1:3099)
-    participant App as 🚀 托管应用 (127.0.0.1:3089)
+    participant Client as 电脑 / Android 浏览器
+    participant GW as OpenClaw Gateway (nas-app-relay)
+    participant Daemon as nas-relayd (127.0.0.1:3099)
+    participant App as 托管应用 (127.0.0.1:3089)
 
-    Note over Client,App: 1. 登录换取路径隔离会话 Cookie（插件与控制面绝不存储 Gateway Token）
+    Note over Client,App: 1. 登录换取路径隔离会话 Cookie（插件与控制面不存储 Gateway Token）
     Client->>GW: POST /openclaw/relay-auth/console-login (Bearer Gateway Token)
     GW-->>GW: OpenClaw 原生 auth:"gateway" 校验通过
     GW-->>Client: 204 Set-Cookie (HttpOnly; SameSite=Strict; Path=/openclaw/console/)
 
     Note over Client,App: 2. 动态开关渠道或安装应用（零重启 Gateway）
     Client->>GW: PATCH /openclaw/console/api/v1/routes/dsh
-    GW->>Daemon: 验签 Cookie + 附加 X-Relay-Bridge-Secret 转发
+    GW->>Daemon: 验签 Cookie + 内部桥接密钥转发
     Daemon->>Daemon: 原子写入 state/routes.json (revision++)
-    Daemon-->>Client: 200 OK（前端实时更新光流拓扑）
+    Daemon-->>Client: 200 OK（前端实时更新访问流向）
 
     Note over Client,App: 3. 业务访问与 WebSocket 实时连接
     Client->>GW: GET / Upgrade /openclaw/apps/dsh/*
-    GW-->>GW: mtime 毫秒级热加载 routes.json 校验 Host/Origin/Cookie
-    GW->>App: 剥离外部敏感头并转发至 127.0.0.1:3089 (HTTP / WS 101)
+    GW-->>GW: 毫秒级热加载 routes.json 校验 Host / Origin / Cookie
+    GW->>App: 转发至 127.0.0.1:3089 (HTTP / WS 101)
     App-->>Client: 原生页面、终端与流式回复
 ```
 
@@ -129,16 +129,16 @@ sequenceDiagram
 ---
 
 <a id="gallery"></a>
-## 📸 真机界面画廊
+## 真机界面画廊
 
-以下画面全部实拍于 **迅雷私有云 NE200 (ARM64)**，覆盖桌面宽屏与 Android 手机浏览器（384px / 390px / 1280px）及浅色/深色双主题：
+以下画面全部实拍于 **迅雷私有云 NE200 (ARM64)**，覆盖桌面宽屏与 Android 手机浏览器（384px / 390px / 1280px）及浅色/深色主题：
 
 ### 桌面宽屏视图
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/assets/console/desktop-store.png"><img src="docs/assets/console/desktop-store.png" width="100%" alt="迅雷 NAS 应用商店"></a><br>
+      <a href="docs/assets/console/desktop-store.png"><img src="docs/assets/console/desktop-store.png" width="100%" alt="应用商店"></a><br>
       <sub><b>应用商店</b> · 分类卡片、详情截图、自建网页接入与离线包导入</sub>
     </td>
     <td width="50%" align="center">
@@ -153,13 +153,13 @@ sequenceDiagram
     </td>
     <td width="50%" align="center">
       <a href="docs/assets/console/dashboard-dark.png"><img src="docs/assets/console/dashboard-dark.png" width="100%" alt="深色模式首页"></a><br>
-      <sub><b>深邃暗色主题</b> · 实时性能仪表盘与极简应用启动卡片</sub>
+      <sub><b>深邃暗色主题</b> · 实时性能仪表盘与极简应用卡片</sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>📱 展开查看 Android 手机端真机实拍（首页 / 商店 / 访问流向 / 数据盘迁移）</b></summary>
+<summary><b>展开查看 Android 手机端真机实拍（首页 / 商店 / 访问流向 / 数据盘迁移）</b></summary>
 
 <br>
 
@@ -189,10 +189,10 @@ sequenceDiagram
 ---
 
 <a id="install"></a>
-## 🚀 快速安装到 NE200
+## 快速安装到 NE200
 
 > [!NOTE]
-> **安装前提**：先确认 Android 迅雷私有云 App 已能正常打开这台 NAS 的 OpenClaw；以下操作在 **OpenClaw Gateway 所在的 Linux 容器环境**中以同一系统用户执行，需要 `OpenClaw CLI`、`Node.js >= 24.9.0` 与一个可持久化的私有目录。
+> **安装前提**：先确认 Android **迅雷NAS APP** 已能正常打开这台 NAS 的 OpenClaw；以下操作在 **OpenClaw Gateway 所在的 Linux 容器环境**中以同一系统用户执行，需要 `OpenClaw CLI`、`Node.js >= 24.9.0` 与一个可持久化的私有目录。
 
 ### 1. 获取 3.0 源码
 
@@ -217,22 +217,22 @@ NAS_RELAY_MANAGE_DAEMON=1 sh scripts/install.sh
 
 ### 3. 重新加载 OpenClaw 并登录使用
 
-在迅雷私有云「OpenClaw → 服务管理」暂停并恢复一次 OpenClaw，即可通过电脑或 Android 手机访问（使用你的 **OpenClaw Gateway Token** 登录）：
+在迅雷NAS APP 的「OpenClaw → 服务管理」暂停并恢复一次 OpenClaw，即可通过电脑或 Android 手机访问（使用你的 **OpenClaw Gateway Token** 登录）：
 
 | 访问方式 | 打开地址 | 说明 |
 | --- | --- | --- |
-| 💻 **家里电脑（局域网）** | `http://192.168.1.20:8080/openclaw/console/` | 将主机和端口换成你实际的 OpenClaw 局域网地址 |
-| 📱 **Android 手机（远程）** | `http://127.0.0.1:5050/openclaw/console/` | 先在迅雷私有云 App 打开 OpenClaw 保持连接，再用**同一部手机**的浏览器访问 |
+| **家里电脑（局域网）** | `http://192.168.1.20:8080/openclaw/console/` | 将主机和端口换成你实际的 OpenClaw 局域网地址 |
+| **Android 手机（远程）** | `http://127.0.0.1:5050/openclaw/console/` | 先在 **迅雷NAS APP** 打开 OpenClaw 保持连接，再用**同一部手机**的浏览器访问 |
 
 > [!TIP]
-> 手机上的 `127.0.0.1:5050` 是迅雷私有云 App 在**手机本机**建立的加密转发入口；登录后建议先去 **「存储与设置」** 选定你的机械硬盘共享文件夹，再前往 **「应用商店」** 安装第一个应用。
+> 手机上的 `127.0.0.1:5050` 是 **迅雷NAS APP** 在**手机本机**建立的加密转发入口；登录后建议先去 **「存储与设置」** 选定机械硬盘共享文件夹，再前往 **「应用商店」** 安装第一个应用。
 
 ---
 
 <a id="cli"></a>
-## 🧭 CLI 命令速查
+## CLI 命令速查
 
-Web 应用中心与 `nas-relay` 命令行工具共用同一套核心引擎与状态目录，支持通过终端自动化部署与排障：
+Web 控制台与 `nas-relay` 命令行工具共用同一核心引擎与状态目录，支持通过终端自动化部署与排障：
 
 ```sh
 # 环境体检与状态查看
@@ -245,7 +245,7 @@ nas-relay install dsh --app-id dsh-work --lan --no-mobile   # 一键安装独立
 nas-relay adopt dsh --detect                                # 自动探测并关联已有 DSH（支持 --readonly / --takeover）
 nas-relay start|stop|restart <app-id>                       # 托管应用启停与重启
 nas-relay upgrade <app-id> --version <ver>                  # 平滑升级（异常自动回切旧版）
-nas-relay rollback <app-id>                                 # 秒级回退至保留的上一版本
+nas-relay rollback <app-id>                                 # 一键回退至保留的上一版本
 nas-relay uninstall <app-id>                                # 卸载应用（默认保留数据）
 
 # 转发热更新与通路诊断
@@ -256,22 +256,22 @@ nas-relay route enable <app-id> --channel mobile --restart  # 开启手机入口
 ---
 
 <a id="verification"></a>
-## 🧪 设备真机验证
+## 设备真机验证
 
 | 验证维度 | 实测结果 |
 | --- | --- |
 | **目标硬件与运行时** | 迅雷私有云 **NE200** · Linux ARM64 · OpenClaw `2026.6.1` · Node.js `24.16.0` · Python `3.11.2` |
 | **自动化回归测试** | NE200 容器内串行执行全部 **107 项测试 100% 通过**（安全校验、热加载、WS 转发、双盘存储、遥测、离线导入与升级回退） |
 | **双盘存储与离线安装** | 在真实共享机械硬盘导入约 `99 MB` 官方 ARM64 wheel 离线包、无 pip 环境安装独立 DSH、迁移工作区并切回后文件校验完全一致 |
-| **Android 迅雷中继实测** | 迅雷私有云 `1.1.34` 跨网中继打开控制台与 DSH，WebSocket 握手 `101`、终端与文件读写、暂停恢复 OpenClaw 后自动自愈、真实模型问答均通过 |
+| **Android 迅雷NAS APP 中继** | 客户端 `1.1.34` 跨网中继打开控制台与 DSH，WebSocket 握手 `101`、终端与文件读写、暂停恢复 OpenClaw 后自动自愈、真实模型问答均通过 |
 | **多端界面验收** | 同一 Android 浏览器核验 `384px` / `390px` / `1280px` 三种视口及浅色 / 深色主题，无水平溢出与离线断图 |
-| **待社区/后续扩展验证** | 独立局域网 PC 实测、整机断电恢复、其他 NAS 固件、iOS 迅雷 App 与纯蜂窝网络专项验收 |
+| **待社区/后续扩展验证** | 独立局域网 PC 实测、整机断电恢复、其他 NAS 固件、iOS 客户端与纯蜂窝网络专项验收 |
 
-> 完整部署步骤、离线缓存指南与逐项真机验收记录请参阅 [**控制台部署与验收手册**](docs/console-deploy.md)。
+完整部署步骤、离线缓存指南与逐项真机验收记录请参阅 [**控制台部署与验收手册**](docs/console-deploy.md)。
 
 ---
 
-## 📚 文档与源码索引
+## 文档与源码索引
 
 | 分类 | 文档与入口 |
 | --- | --- |
@@ -282,7 +282,8 @@ nas-relay route enable <app-id> --channel mobile --restart  # 开启手机入口
 
 ---
 
-## 📄 许可证与致谢
+## 许可证与声明
 
-- 本项目由社区独立维护，面向自托管与管理个人设备的用户。项目源码采用 [MIT 许可证](LICENSE) 开源，各上游应用和组件沿用其各自的许可证。
+- 本项目为**社区第三方开源项目**，非迅雷官方出品，由社区独立维护，面向自托管与管理个人设备的用户。
+- 控制台源码采用 [MIT 许可证](LICENSE) 开源，各上游应用和组件沿用各自的许可证。
 - DeepSeek Harness 应用卡片采用其官方 Web 应用清单中的鲸鱼图标，详见 [图标来源与许可说明](packages/ui/assets/deepseek-harness/README.md)。
