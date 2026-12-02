@@ -1,0 +1,7 @@
+{
+  "name": "nas-app-relay",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "openclaw": { "extensions": ["./index.js"] }
+}

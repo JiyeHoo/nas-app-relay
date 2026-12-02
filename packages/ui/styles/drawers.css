@@ -1,0 +1,117 @@
+.drawer .drawer-body { overflow-wrap: anywhere; overscroll-behavior: contain }
+.drawer-body h4, .drawer-body p { margin: 0 }
+.drawer-body form, .drawer-body details[open], .access-choices { display: grid; gap: 12px }
+.drawer-body .form-field { display: grid; gap: 6px; min-width: 0; color: var(--text-primary); font-weight: 600 }
+.drawer-body .form-field small, .drawer-body .check-row span, .drawer-body .muted { font-weight: 400; color: var(--text-muted) }
+.drawer-body .form-field input, .drawer-body .form-field select, .drawer-body .form-field textarea {
+  width: 100%; min-width: 0; min-height: 40px; padding: 8px 11px; font: inherit;
+  color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 9px;
+}
+.drawer-body .check-row, .drawer-body .qr-card, .drawer-body .ver-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 12px }
+.drawer-body .check-row > div { min-width: 0 }
+.drawer-body .check-row b, .drawer-body .check-row span { display: block }
+.drawer-body .check-row input { width: 19px; height: 19px; flex: none; accent-color: var(--brand) }
+.drawer-body .app-title-row, .drawer-body .channel-top, .drawer-body .btn-group { display: flex; align-items: center; flex-wrap: wrap; gap: 9px }
+.drawer-body .channel-top { justify-content: space-between }
+.drawer-body .qr-card { justify-content: flex-start; background: var(--bg-subtle) }
+.drawer .qr-svg { width: 110px; height: 110px; flex: none }
+.drawer-body .channel-url { margin-block: 4px; font-size: 12px; word-break: break-all }
+.drawer-body .wizard-steps { padding: 0; margin: 0; display: flex; list-style: none; gap: 6px }
+.drawer-body .wiz-step { flex: 1; text-align: center; border-radius: 8px; padding: 7px 3px; font-size: 12px; background: var(--bg-subtle); color: var(--text-muted) }
+.drawer-body .wiz-step.active { background: var(--brand-soft-bg); color: var(--brand-text) }
+.drawer-body .wiz-step[aria-current=step] { font-weight: 700; box-shadow: inset 0 -2px var(--brand) }
+.drawer-body .access-choices, .drawer-body .icon-selector { border: 0; padding: 0; margin: 0; min-width: 0 }
+.drawer-body legend { margin-bottom: 8px; font-weight: 600 }
+.drawer-body .icon-selector label { display: inline-grid; place-items: center; position: relative; cursor: pointer; width: 41px; height: 43px; padding: 2px; margin: 0 4px 4px 0; border-radius: 12px }
+.drawer-body .icon-selector input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 2px solid transparent; border-radius: inherit; cursor: pointer }
+.drawer-body .icon-selector input:checked { border-color: var(--brand) }
+.drawer-body .icon-selector input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
+.drawer-body .icon-selector svg { pointer-events: none }
+.drawer .form-error { color: var(--err-text, #c2413e); background: var(--err-bg, #fff1f0); border-radius: 8px; padding: 8px 12px }
+.drawer .info-banner, .drawer .kv-box { padding: 12px; border-radius: 10px; background: var(--bg-subtle) }
+.drawer .info-banner.warn { color: var(--warn-text); background: var(--warn-bg) }
+.drawer .info-banner.ok { color: var(--ok-text); background: var(--ok-bg) }
+.drawer .kv-box small { color: var(--text-muted) }
+.drawer .adv-accordion { padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 10px }
+.drawer .adv-accordion summary { cursor: pointer; font-weight: 600 }
+.drawer .terminal-log { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 240px }
+#existing-dsh:empty { display: none }
+@media(max-width:480px) {
+  .drawer .qr-card { align-items: flex-start }
+  .drawer .drawer-foot { flex-wrap: wrap }
+}
+
+/* Store details and operation progress share the centered dialog layout. */
+#drawer:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) {
+  position: fixed; inset: 50% auto auto 50%; width: min(620px, calc(100% - 32px)); max-height: min(88dvh, 840px);
+  border: 1px solid var(--border-subtle); border-radius: 22px; overflow: hidden;
+  transform: translate(-50%, calc(-50% + 12px)) scale(.98); opacity: 0; transition: opacity .2s, transform .2s;
+}
+#drawer.open:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) { transform: translate(-50%,-50%); opacity: 1 }
+.store-detail-head, .manage-card, .version-top, .version-back, .storage-picker-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.store-detail-head { justify-content: flex-start }
+.store-detail-head h4 { font-size: 19px }
+.store-detail-head p, .manage-card p, .drawer .version-back, .progress-history small { color: var(--text-muted); font-size: 12.5px }
+.store-gallery > h4 { margin-bottom: 7px }
+.shot-gallery, .store-channels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+.shot-frame { margin: 0; min-width: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-subtle); color: var(--brand-text) }
+.shot-bar { display: flex; gap: 4px }
+.shot-bar i { width: 6px; height: 6px; background: var(--border-strong); border-radius: 50% }
+.shot-frame img, .shot-art { display: block; width: 100%; height: 94px; object-fit: contain }
+.shot-frame figcaption { color: var(--text-secondary); text-align: center; font-size: 12px; font-weight: 600 }
+.mini-brand { fill: var(--brand-soft) }
+.mini-panel { fill: var(--bg-surface); stroke: var(--border-subtle) }
+.mini-rule { fill: none; stroke: var(--text-muted); stroke-width: 2; opacity: .52 }
+.mini-text { font: 6.5px var(--font-sans); fill: var(--text-secondary) }
+.storage-picker-row, .manage-card { padding: 14px 16px; border: 1px solid var(--border-subtle); background: var(--bg-surface); border-radius: 14px }
+.storage-picker-row { background: var(--brand-soft-bg); border-color: var(--brand) }
+.storage-picker-row label, .manage-card > div { min-width: 0 }
+.storage-picker-row label { flex: 1 }
+.drawer .storage-picker-row input { background: transparent; border: 0; padding: 0; min-height: 20px; font-weight: 400; color: var(--text-secondary) }
+.drawer .storage-picker-row input::placeholder { opacity: 1; color: var(--text-secondary) }
+.drawer .store-channels .check-row { padding: 10px; gap: 6px }
+.manage-card h4 { margin-bottom: 4px }
+.manage-card .folder-path { overflow-wrap: anywhere }
+.manage-card.version-card { display: grid }
+.version-back { border-top: 1px dashed var(--border-subtle); padding-top: 8px }
+.drawer .terminal-log { padding: 12px; border-radius: 10px; color: #cde8df; background: var(--bg-terminal); font-size: 12px; line-height: 1.5 }
+.progress-focus { --progress-color: var(--brand); display: grid; gap: 14px }
+.progress-focus.done { --progress-color: var(--ok) }
+.progress-focus.fail { --progress-color: var(--err) }
+.progress-hero { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 20px 16px; border-radius: 16px; background: var(--bg-subtle) }
+.progress-hero h4 { font-size: 16px }
+.progress-hero p, .task-pipeline span { color: var(--text-muted); font-size: 12px }
+.progress-orb { position: relative; width: 88px; height: 88px; display: grid; place-items: center; color: var(--progress-color) }
+.progress-orb svg { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg) }
+.progress-orb circle { fill: none; stroke: var(--border-subtle); stroke-width: 5 }
+.progress-orb circle + circle { stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray .4s }
+.progress-orb strong { color: var(--text-primary); font-size: 20px; font-variant-numeric: tabular-nums }
+.progress-focus.live .progress-orb i { position: absolute; inset: 6px; border: 2px solid currentColor; border-radius: 50%; animation: task-radar 1.8s ease-out infinite }
+.task-track { width: min(320px,90%); height: 6px; margin-top: 6px; border-radius: 99px; overflow: hidden; background: var(--border-subtle) }
+.task-track span { display: block; height: 100%; background: var(--progress-color); border-radius: inherit; transition: width .45s }
+.progress-focus.live .task-track { position: relative }
+.progress-focus.live .task-track::after { content: ''; position: absolute; inset: 0; width: 28%; background: linear-gradient(90deg,transparent,var(--brand),transparent); opacity: .28; animation: task-shimmer 1.8s linear infinite }
+.task-pipeline { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin: 0; padding: 0; list-style: none }
+.task-pipeline li { display: grid; justify-items: center; gap: 4px; padding: 9px 3px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 12px; color: var(--text-muted) }
+.task-pipeline .succeeded { color: var(--ok-text); background: var(--ok-bg) }
+.task-pipeline .running { color: var(--brand-text); border-color: var(--brand); background: var(--brand-soft-bg) }
+.task-pipeline .failed, .progress-focus.fail .task-message, .task-aid { color: var(--err-text); background: var(--err-bg) }
+.task-message, .task-aid { padding: 9px 12px; border-radius: 8px }
+.task-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+.progress-history { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border-subtle) }
+.progress-history small { display: block }
+@keyframes task-radar { from {transform:scale(.92);opacity:.55} to {transform:scale(1.32);opacity:0} }
+@keyframes task-shimmer { from {transform:translateX(-100%)} to {transform:translateX(480%)} }
+@media(max-width:480px) {
+  #drawer:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) { width: calc(100% - 16px); max-height: 92dvh; border-radius: 16px }
+  .shot-art,.shot-frame img { height: 72px }
+  .task-pipeline { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .drawer .store-channels { grid-template-columns: 1fr }
+  .manage-card { padding: 12px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .progress-focus.live .progress-orb i, .progress-focus.live .task-track::after { animation: none }
+  .task-track span,.progress-orb circle,#drawer { transition: none }
+}

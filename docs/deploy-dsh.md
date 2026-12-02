@@ -1,6 +1,10 @@
 # 在 NAS 上部署 DeepSeek Harness Web
 
+已有迅雷 NE200，想在网页中安装应用、管理数据盘或保留现有 DSH 入口，可以先看[迅雷 NAS 应用中心部署手册](console-deploy.md)。本篇介绍在容器中手动启动单个 DSH，并用独立插件接入 OpenClaw。
+
 部署完成后，电脑和手机可以用浏览器打开运行在 NAS 上的原生 DSH Web，继续会话，并在授权的 NAS 工作目录里使用文件和终端能力。本文的验证环境是迅雷私有云 NE200、OpenClaw 2026.6.1、Linux ARM64 和 DSH 0.2.2-rc.2。Android 通过已获授权的 App 本地转发入口访问。其他固件、App 版本和网络环境请按下文分别验证。 [迅雷私有云 NE200](https://xlnas.xunlei.com/)
+
+![手机和局域网浏览器访问 NAS 上 DSH 的路径](assets/dsh-app-relay.svg)
 
 ## 安装前确认
 

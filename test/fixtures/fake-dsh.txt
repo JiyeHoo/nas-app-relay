@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+const { createServer } = require('node:http')
+const { existsSync, readFileSync, writeFileSync } = require('node:fs')
+const { join } = require('node:path')
+if (process.argv.includes('--help')) process.exit(0)
+const port = Number(process.argv[process.argv.indexOf('--port') + 1])
+const home = process.env.DSH_HOME
+if (existsSync(join(home, 'reject-version')) &&
+    readFileSync(join(home, 'reject-version'), 'utf8') === '__VERSION__') process.exit(7)
+const server = createServer((req, res) => {
+  res.writeHead(401).end()
+  if (req.url === '/crash') setTimeout(() => process.exit(3), 10)
+})
+server.listen(port, '127.0.0.1', () => {
+  writeFileSync(join(home, 'test-child.pid'), String(process.pid))
+  process.stdout.write('dsh web: http://127.0.0.1:' + port + '/?token=' + 'q'.repeat(43) + '\n')
+  process.stdout.write('DEEPSEEK_API_KEY=SECRET_TEST_VALUE\n')
+})

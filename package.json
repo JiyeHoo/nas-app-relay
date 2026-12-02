@@ -1,0 +1,9 @@
+{
+  "name": "nas-app-relay",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.9.0" },
+  "bin": { "nas-relay": "./packages/cli/bin.mjs" },
+  "scripts": { "test": "node --test", "start": "node packages/daemon/main.mjs" }
+}

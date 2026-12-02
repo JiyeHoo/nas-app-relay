@@ -1,51 +1,73 @@
 <div align="center">
-
-# NAS App Relay
-
-**用迅雷私有云 App 访问运行在 NAS 上的原生 DeepSeek Harness。**
-
-[![License MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Tested on NE200](https://img.shields.io/badge/tested%20on-Xunlei%20NE200-3563e9)](#已验证范围)
-[![Example DeepSeek Harness](https://img.shields.io/badge/example-DeepSeek%20Harness-5f50b5)](docs/deploy-dsh.md)
-
-[部署 DeepSeek Harness](docs/deploy-dsh.md) · [查看示例配置](examples/dsh-relay/README.md) · [容器 SSH 方案](docs/container-ssh.md)
-
+  <img src="packages/ui/relay.svg" width="56" height="56" alt="">
+  <h1>迅雷 NAS 应用中心</h1>
+  <p><strong>在电脑和手机上打开同一个 NAS 工作区，把文档、图片和音乐留在机械硬盘。</strong></p>
+  <p>NAS App Relay 是为迅雷私有云 NE200 适配的开源应用管理台。它接入设备已有的 OpenClaw 网关，把应用安装、访问入口和数据目录放在一起。</p>
+  <p><a href="#安装到-ne200"><strong>安装到 NE200</strong></a>　·　<a href="https://github.com/JiyeHoo/nas-app-relay/releases/latest">下载最新版</a>　·　<a href="#用手机逛一遍">手机界面</a>　·　<a href="docs/console-deploy.md">部署手册</a>　·　<a href="LICENSE">MIT 许可证</a></p>
 </div>
 
-## DSH 如何接入
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/console/dashboard-dark.png">
+    <img src="docs/assets/console/dashboard-light.png" width="100%" alt="迅雷 NAS 应用中心宽屏首页，上方显示设备性能和硬盘余量，下方可打开已关联的 DeepSeek Harness 工作区">
+  </picture>
+  <br>
+  <sub>NE200 真机画面 · Android 浏览器宽屏布局 · <a href="docs/assets/console/mobile-home.png">查看手机首页</a></sub>
+</p>
 
-如果你的 NAS 已经能通过迅雷私有云 App 访问 OpenClaw，且你有容器管理权限，可以在同一容器里启动 DSH，再由 OpenClaw 插件分配 `/openclaw/dsh/`。家里的电脑走 NAS 局域网地址，Android 手机可以复用 App 已建立的连接。
+## 用手机逛一遍
 
-在 Android 上打开迅雷私有云，让它保持在后台。在同一部手机的浏览器地址栏输入 `http://127.0.0.1:5050/openclaw/dsh/`，登录后进入 NAS 上的 DSH 原生工作区。
+| 迅雷 NAS 应用商店 | 访问与转发 | 工作区迁移 |
+| :---: | :---: | :---: |
+| [![手机上的应用商店，展示应用卡片和离线包导入入口](docs/assets/console/mobile-store.png)](docs/assets/console/mobile-store.png) | [![手机上的访问流向图，电脑和手机分别连接同一应用](docs/assets/console/mobile-routes.png)](docs/assets/console/mobile-routes.png) | [![工作区迁移完成，四个阶段都已完成](docs/assets/console/mobile-storage-migration.png)](docs/assets/console/mobile-storage-migration.png) |
+| 选应用，查看详情，决定装在哪里。 | 分别开关电脑和手机入口，一键检查通路。 | 复制文件、恢复运行，随时回来查看进度。 |
 
-[![DSH 访问架构图。Android 经迅雷 App，局域网浏览器直连 NAS，均由 OpenClaw 网关转发至容器里的原生 DSH Web。](docs/assets/dsh-app-relay.svg)](docs/assets/dsh-app-relay.svg)
+**装一个新应用，或继续用已有的。** 商店支持一键安装 DeepSeek Harness（DSH）。NAS 联网不便时，可以导入官方离线包，校验通过后再安装。已经运行 DSH 的设备可以关联原服务，继续使用原书签、会话和文件。FileBrowser、Memos、Navidrome 和相册目前提供模板预览。已有的网页服务可以通过向导接入。[安装与接入指南](docs/console-deploy.md)
 
-这里有两个不同设备上的回环地址。手机的 `127.0.0.1:5050` 属于迅雷 App，NAS 容器的 `127.0.0.1:3089` 属于 DSH。OpenClaw 插件在中间转发页面、API 和 WebSocket。
+**把大文件放在迅雷文件管理能找到的地方。** 在「存储与设置」选择已授权的共享文件夹，新应用的工作区和离线包默认写入数据盘的 `NAS应用数据` 目录。已有托管应用可以单独迁移，完成后仍保留原目录。程序、密钥和 DSH 私有会话保存在系统盘。[数据盘设置](docs/console-deploy.md#迅雷-nas-数据盘与系统盘)
 
-## 从哪里开始
+**看清 NAS 还能跑多少东西。** 首页显示 CPU、内存和硬盘余量，托管应用卡片可查看各自的 CPU 和内存占用。设备提供 GPU 读数时展示实际占用，这台 NE200 显示最近一分钟的系统负载。启动、暂停、升级和回到旧版本都在应用管理页。
 
-| 你的目标 | 看这里 |
+## 安装到 NE200
+
+先确认 Android 迅雷私有云能打开这台 NAS 的 OpenClaw。安装需要在 **OpenClaw Gateway 所在的 Linux 环境**使用同一系统用户操作，准备好 OpenClaw CLI、Node.js **24.9.0 或更高版本**和一个私有持久化目录。
+
+1. 在容器中取得源码。离线设备可在电脑上[下载 3.0 安装包和校验文件](https://github.com/JiyeHoo/nas-app-relay/releases/tag/v3.0.0)，传到 NAS，按部署手册校验并解压，然后在项目根目录执行第 2 步。
+
+   ```sh
+   git clone --branch v3.0.0 --depth 1 https://github.com/JiyeHoo/nas-app-relay.git
+   cd nas-app-relay
+   ```
+
+2. 将示例地址换成电脑实际访问 OpenClaw 的地址，并确认私有目录能跨容器重启保留。下面的方式由 Gateway 托管应用中心。
+
+   ```sh
+   export NAS_RELAY_ROOT="$HOME/.openclaw/nas-relay-console"
+   export NAS_RELAY_LAN_ORIGIN="http://192.168.1.20:8080"
+   NAS_RELAY_MANAGE_DAEMON=1 sh scripts/install.sh
+   ```
+
+3. 重新加载 Gateway，使用自己的 Gateway Token 登录。在「存储与设置」选好数据盘，再去商店安装第一个应用。
+
+   | 从哪里打开 | 操作 |
+   | --- | --- |
+   | 家里的电脑 | 在实际 OpenClaw 地址后加 `/openclaw/console/`，如 `http://192.168.1.20:8080/openclaw/console/`。 |
+   | Android 手机 | 在迅雷私有云打开这台 NAS 的 OpenClaw 并保持连接，用**同一部手机**的浏览器打开 `http://127.0.0.1:5050/openclaw/console/`。这里的 `127.0.0.1` 指手机。 |
+
+## 设备验证
+
+3.0.0 已部署到迅雷 NE200 的 Linux ARM64 容器，**107 项自动化测试全部通过**。在真实共享硬盘上导入约 99 MB 的离线包、安装独立 DSH、迁移工作区并切回后，两处文件内容一致，原有 DSH 入口仍能打开。界面在同一台 Android 浏览器上检查了 384、390 和 1280 像素三种宽度，覆盖浅色和深色主题。[部署与验收记录](docs/console-deploy.md)
+
+## 文档与源码
+
+| 想了解什么 | 入口 |
 | --- | --- |
-| 先判断自家 NAS 能不能用 | [DSH 教程的部署前检查](docs/deploy-dsh.md#安装前确认) |
-| 从零跑通 DSH 原生网页 | [DSH 部署教程](docs/deploy-dsh.md) |
-| 查看启动和转发配置 | [DSH 启动脚本和插件示例](examples/dsh-relay/README.md) |
+| 安装、升级、离线包和故障排查 | [控制台部署手册](docs/console-deploy.md) |
+| 手动部署单个 DSH，或维护原有入口 | [原生 DSH 部署](docs/deploy-dsh.md) · [转发示例](examples/dsh-relay/README.md) |
+| 了解控制台的组成 | [网关插件](packages/plugin) · [管理服务](packages/daemon) · [存储与运行管理](packages/core) · [网页界面](packages/ui) |
+| 查看模板或回归用例 | [DSH 安装清单](templates/dsh/manifest.json) · [自动化测试](test) |
+| 研究容器 SSH 的接入方式 | [SSH 设计方案与验收步骤](docs/container-ssh.md) |
 
-部署前，确认你能用现有的管理方式运行进程、安装本地 OpenClaw 插件，并给服务分配可持久化的目录。继而用当前手机 App 打开原有的 `/openclaw/`，确认你的固件和客户端确实提供这条中继。插件的 HTTP 路由和 WebSocket 升级均使用 OpenClaw 的公开接口。 [OpenClaw 插件路由文档](https://docs.openclaw.ai/plugins/architecture-internals/gateway-routes)
+本项目由社区独立维护，面向管理自己设备的用户。控制台采用 MIT 许可证，各上游应用沿用各自的许可证。
 
-## 已验证范围
-
-| 项目 | 状态 |
-| --- | --- |
-| 迅雷私有云 NE200、OpenClaw `2026.6.1`、Linux ARM64 DSH `0.2.2-rc.2` | 实机部署 |
-| NAS 局域网与迅雷 Android App `1.1.34` 中继 | 已验证。测试手机直连 NAS 超时，仍可通过 App 中继访问 |
-| DSH 登录、模型回复、文件预览、终端、WebSocket | 已验证。手机浏览器也已打开原生登录页 |
-| 仓库里的启动脚本和插件 | 使用官方 DSH `0.2.2-rc.2` 运行时与本地模拟网关，验证了启动、登录、HTTP API 和 WebSocket |
-| 其他 NAS 固件、其他 App 版本、仅蜂窝网络 | 待验证 |
-
-实机部署用 OpenClaw 管理员令牌完成登录，再由 DSH 签发自己的浏览器会话。仓库示例沿用这条鉴权链路，并由启动脚本把 DSH 的原生启动凭据写入单独的私有文件。DSH 授予登录者操作工作区和终端的能力，因此本例面向设备管理员。 [DSH 原生 Web 的反向代理要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/docs/user/guide/public-deployments.zh.md)
-
-## 容器 SSH 方案
-
-SSH 可以通过独立鉴权的二进制 WebSocket 中继接入容器。方案包括客户端 `ProxyCommand`、只监听容器回环的 `sshd` 和公钥登录。Android App 对升级鉴权和 SSH 字节流的支持待实机验证。 [容器 SSH 方案与验收步骤](docs/container-ssh.md)
-
-本项目是独立的自托管部署记录。示例由 [MIT 许可证](LICENSE) 授权，各上游应用和组件适用各自的许可证。
+DeepSeek Harness 应用卡片使用官方 Web 应用清单中的鲸鱼图标。[图标来源与许可](packages/ui/assets/deepseek-harness/README.md)

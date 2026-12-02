@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>迅雷 NAS 应用中心</title>
+  <link rel="icon" type="image/svg+xml" href="./relay.svg">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/app.css">
+  <link rel="stylesheet" href="./styles/v3-dashboard.css">
+  <link rel="stylesheet" href="./styles/drawers.css">
+  <link rel="stylesheet" href="./styles/storage-settings.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+<div class="shell app-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand"><div class="brand-mark" data-icon="server"></div><div class="brand-name"><b>迅雷 NAS 应用中心</b><span id="device">正在连接设备</span></div></div>
+    <nav class="nav-list" id="desktop-nav" aria-label="应用"></nav>
+    <div class="nav-group-title">帮助与系统</div><nav class="nav-list" id="system-nav" aria-label="帮助与系统"></nav>
+    <div class="sidebar-footer"><button type="button" class="disk-mini" data-nav="settings" id="storage-card" aria-label="管理存储空间"><span class="storage-top">存储空间</span><span class="storage-sub">正在读取…</span></button></div>
+    <span id="revision" hidden></span>
+  </aside>
+  <div class="main main-col">
+    <header class="topbar">
+      <div class="topbar-left"><h1 id="page-title" tabindex="-1">我的应用</h1><p class="sr-only" id="page-sub"></p></div>
+      <div class="topbar-right">
+        <button type="button" class="task-pill-btn" id="task-trigger" data-action="tasks" aria-haspopup="dialog"><span data-icon="tasks"></span><span id="task-label">安装进度</span></button>
+        <button type="button" class="btn ghost icon-btn" data-nav="guide" title="使用指南" aria-label="使用指南"><span data-icon="guide"></span></button>
+        <button type="button" class="btn hide-mob" data-action="adopt"><span data-icon="link"></span>接入其他应用</button>
+        <button type="button" class="btn brand" data-nav="library" aria-label="安装新应用"><span data-icon="plus"></span><span class="hide-mob">安装新应用</span></button>
+      </div>
+    </header>
+    <main class="content content-scroll" id="workspace"><div class="container content-inner" id="view"><p role="status">正在读取应用…</p></div></main>
+    <nav class="mobile-bar mobile-tabbar" aria-label="移动端导航" id="mobile-nav"></nav>
+  </div>
+  <div class="backdrop drawer-backdrop" data-action="close" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" inert aria-hidden="true"></aside>
+  <div class="toasts toast-stack" id="toast" role="status" aria-live="polite"></div>
+</div>
+</body>
+</html>

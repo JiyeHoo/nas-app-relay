@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "dsh",
+  "name": "DeepSeek Harness",
+  "summary": "在电脑或手机上与 AI 对话，处理 NAS 上的文件。",
+  "shortDesc": "在电脑和手机上与 AI 对话、预览文档并运行工作区任务。",
+  "preferredStorage": "hdd",
+  "defaultDataSubdir": "DeepSeek-Harness",
+  "screenshots": [
+    {"title":"AI 对话与任务执行","preset":"dsh-chat"},
+    {"title":"工作区文件预览与终端","preset":"dsh-files"}
+  ],
+  "icon": "dsh",
+  "category": "ai",
+  "categoryLabel": "AI 助手",
+  "highlights": [
+    "在浏览器里与 AI 对话、预览文件和运行命令",
+    "会话和工作文件独立保存，升级时保留",
+    "支持使用自己的模型服务"
+  ],
+  "firstUseHint": "首次登录后，请在应用右上角的设置中填入模型 API Key。",
+  "supportedArch": [
+    "arm64",
+    "x64"
+  ],
+  "defaultVersion": "0.2.2-rc.2",
+  "versions": [
+    {
+      "version": "0.2.2-rc.2",
+      "strategies": [
+        {
+          "type": "npm",
+          "minNodeVersion": "24.9.0",
+          "package": "@deepseek-ai/dsh@0.2.2-rc.2",
+          "binary": "node_modules/.bin/dsh",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.2-rc.2.tgz",
+          "sha256": "ce895e273bd76b63ce7285fcb018ce44000d3304d251ec3dfa83ee473a8f24ea"
+        },
+        {
+          "type": "python-wheel",
+          "arch": [
+            "arm64"
+          ],
+          "platform": [
+            "linux"
+          ],
+          "minPythonVersion": "3.10.0",
+          "package": "deepseek-harness-runtime-bin==0.2.2rc2",
+          "binary": "bin/dsh",
+          "url": "https://files.pythonhosted.org/packages/52/7d/2e3718bd653d61f244d77ded9122efd924d45e03c5c74a035af26adb9285/deepseek_harness_runtime_bin-0.2.2rc2-py3-none-manylinux_2_28_aarch64.whl",
+          "sha256": "dc8f6e2c463c9c174b8fbafa394ada62351ff16b9febde4b90dca6b57f1b4e84"
+        }
+      ]
+    },
+    {
+      "version": "0.2.2-rc.5",
+      "strategies": [
+        {
+          "type": "npm",
+          "minNodeVersion": "24.9.0",
+          "package": "@deepseek-ai/dsh@0.2.2-rc.5",
+          "binary": "node_modules/.bin/dsh",
+          "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.2-rc.5.tgz",
+          "sha256": "67da5a3c458f46cd278e0eec6ad0e3a44e99fd13087c6f11a1b362268900a52c"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "homeDir": "home",
+    "defaultWorkspace": "workspace",
+    "allowCustomNasMount": true,
+    "permissionsNote": "登录者可在授权的工作目录内读写文件与执行终端命令。"
+  },
+  "runtime": {
+    "adapter": "process",
+    "wrapper": "dsh-launcher",
+    "defaultPort": 3089,
+    "bindHost": "127.0.0.1",
+    "requiresRestartOnOriginsChange": true,
+    "readiness": {
+      "type": "http",
+      "path": "/",
+      "expectedStatuses": [
+        401
+      ],
+      "tokenFile": "run/dsh-launch.token",
+      "timeoutMs": 20000
+    }
+  },
+  "routing": {
+    "defaultSlug": "dsh",
+    "legacyAlias": "/openclaw/dsh",
+    "authMode": "dsh-token-exchange",
+    "stripPrefix": true,
+    "cookiePrefix": "dsh-auth-",
+    "websocketPaths": [
+      "/api/remote.mux"
+    ],
+    "requiresUserModelSetup": true
+  },
+  "adoption": {
+    "detectLegacyPluginId": "dsh-native-browser",
+    "defaultProbePort": 3089,
+    "expectedProbeStatus": 401
+  }
+}

@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createStore} from '../packages/core/state-store.mjs';
+import {createServer} from '../packages/daemon/server.mjs';
+
+test('daemon validates bridge and browser origin before reading or changing private settings', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'nas-api-'));
+  t.after(() => rmSync(root, {recursive:true, force:true}));
+  const store = createStore(root, {lanOrigin: 'http://localhost:8080'});
+  const server = createServer(store);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/v1/system/config';
+  const headers = {'X-Relay-Bridge-Secret':store.key('internal-bridge'), 'Content-Type':'application/json'};
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url,{headers})).status, 200);
+  assert.equal((await fetch(url,{method:'PATCH',headers})).status, 403);
+  headers.Origin = 'http://localhost:8080';
+  const patch = body => fetch(url,{method:'PATCH', headers, body:JSON.stringify(body)});
+  assert.equal((await patch({daemon:{bindHost:'0.0.0.0'}})).status, 400);
+  assert.equal((await patch({channels:{lan:{origin:'http://localhost:8080/x'}}})).status, 400);
+  assert.equal((await patch({channels:{lan:{origin:'http://nas.local:8080',portlessHost:'nas.local'}}})).status, 200);
+  assert.equal(store.config().channels.lan.origin, 'http://nas.local:8080');
+  assert.equal((await patch({channels:{}})).status, 403);
+});

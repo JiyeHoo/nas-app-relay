@@ -1,0 +1,46 @@
+.storage-settings { display:grid; gap:16px; margin-bottom:18px }
+.storage-heading h2,.drive-grid h3,.appearance-card h3 { margin:0; font-size:1.02rem; line-height:1.4 }
+.storage-heading p,.storage-note,.appearance-card p { margin:5px 0 0; color:var(--text-secondary); font-size:.86rem; line-height:1.65 }
+.drive-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+.disk-card,.appearance-card { padding:20px; border:1px solid var(--border-subtle); border-radius:16px; background:var(--bg-surface); min-width:0 }
+.disk-card { display:grid; gap:18px }
+.disk-card.selected { border-color:var(--brand-text); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand-text) 16%,transparent) }
+.disk-card-head,.disk-foot,.disk-capacity,.appearance-card { display:flex; align-items:center; gap:10px }
+.disk-card-head>div { min-width:0; flex:1 }
+.drive-mark { display:grid; place-items:center; width:39px; height:39px; flex:none; background:var(--brand-soft); color:var(--brand-text); border-radius:11px }
+.drive-mark svg { width:23px; height:23px }
+.system .drive-mark { background:var(--warn-bg,#fff2cf); color:var(--warn-text,#a45c0a) }
+.drive-path { display:block; margin-top:3px; font-size:.75rem; overflow-wrap:anywhere; color:var(--text-muted) }
+.drive-default { font-size:.68rem; color:var(--brand-text); background:var(--brand-soft); padding:3px 7px; border-radius:999px; white-space:nowrap }
+.disk-capacity,.disk-foot { justify-content:space-between; font-size:.79rem; color:var(--text-secondary); flex-wrap:wrap }
+.disk-capacity b { color:var(--text-primary) }
+.disk-card progress { appearance:none; accent-color:var(--brand-text); height:7px; width:100%; overflow:hidden; border:0; border-radius:4px; margin-top:-10px; background:var(--bg-chip) }
+.disk-card progress::-webkit-progress-bar { background:var(--bg-chip); border-radius:4px }
+.disk-card progress::-webkit-progress-value { background:linear-gradient(90deg,#078779,#147eb9); border-radius:4px }
+.disk-card.system progress::-webkit-progress-value { background:linear-gradient(90deg,#e9a52a,#d98032) }
+.storage-more summary { cursor:pointer; color:var(--text-secondary); font-size:.84rem; padding:6px 0 }
+.storage-more[open]>.drive-grid { margin-top:10px }
+.appearance-card { justify-content:space-between; flex-wrap:wrap }
+.theme-choices { display:flex; gap:9px }
+.theme-choices button { display:grid; gap:5px; justify-items:center; padding:6px 9px; border-radius:9px; background:transparent; color:var(--text-secondary); border:1px solid var(--border-subtle); font:inherit; font-size:.76rem; cursor:pointer }
+.theme-choices button[aria-pressed=true] { border-color:var(--brand-text); color:var(--brand-text); background:var(--brand-soft) }
+.theme-window { width:50px; height:28px; box-sizing:border-box; padding:4px; display:grid; grid-template-columns:9px 1fr; grid-template-rows:4px 1fr; gap:3px; border-radius:4px; background:#eff3f7; border:1px solid #becbd5 }
+.theme-window i { display:block; background:#d1dce4; border-radius:2px }
+.theme-window i:first-child { grid-row:span 2; background:#b5d9d2 }
+.theme-window.dark,.theme-window.system { background:#192334; border-color:#40556a }
+.theme-window.dark i,.theme-window.system i { background:#435569 }
+.theme-window.system { background:linear-gradient(120deg,#e1e9ed 50%,#192334 50%) }
+.folder-picker { display:flex; flex-direction:column; gap:14px }
+.folder-picker p { line-height:1.6 }
+.picker-location { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; }
+.picker-location button { color:var(--brand-text); background:transparent; border:none; cursor:pointer }
+.picker-location strong { font:inherit; font-size:.82rem; overflow-wrap:anywhere }
+.folder-list { display:grid; gap:4px }
+.folder-entry { width:100%; justify-content:flex-start; text-align:left; white-space:normal; height:auto; min-height:42px }
+.folder-entry span { flex:1; overflow-wrap:anywhere }
+.folder-entry svg { flex:none; color:var(--brand-text) }
+#mkdir-form { display:grid; gap:6px; margin-top:12px }
+#mkdir-form>div { display:flex; gap:8px }
+#mkdir-form input { min-width:0; flex:1; color:var(--text-primary); background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:7px; padding:7px 10px; font:inherit }
+@media(max-width:860px) { .drive-grid { grid-template-columns:1fr } .appearance-card,.disk-card { padding:16px } }
+

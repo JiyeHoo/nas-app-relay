@@ -1,0 +1,16 @@
+{
+  "id": "nas-app-relay",
+  "name": "迅雷 NAS 应用中心",
+  "description": "面向迅雷 NAS 的应用管理、数据盘和跨设备访问入口。",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["relayRoot"],
+    "properties": {
+      "relayRoot": { "type": "string", "pattern": "^/" },
+      "manageDaemon": { "type": "boolean", "default": false },
+      "legacyDshMount": { "type": "boolean", "default": false }
+    }
+  }
+}
