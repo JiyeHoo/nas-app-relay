@@ -21,6 +21,7 @@
   <a href="#architecture">工作原理</a>　·　
   <a href="#gallery">真机截图</a>　·　
   <a href="#install">快速安装</a>　·　
+  <a href="#app-store">应用商店与上架</a>　·　
   <a href="#cli">CLI 速查</a>　·　
   <a href="docs/console-deploy.md">部署手册</a>
 </p>
@@ -229,6 +230,17 @@ NAS_RELAY_MANAGE_DAEMON=1 sh scripts/install.sh
 
 ---
 
+<a id="app-store"></a>
+## GitHub 应用商店与上架
+
+商店目录已在 GitHub 公开，收录 DeepSeek Harness 和 FileBrowser。清单记录应用版本和制品指纹，单二进制安装包由各应用的 GitHub Release 分发。 [商店仓库](https://github.com/JiyeHoo/nas-app-store) · [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
+
+使用 v3.1 控制台，在「应用商店」点击「刷新商店」即可获取新应用和版本。当前 GitHub Releases 提供 v3.0.0，如需使用 GitHub 商店，请使用支持该功能的 v3.1 构建。 [平台发布记录](https://github.com/JiyeHoo/nas-app-relay/releases)
+
+发布应用时，先上传 Linux ARM64 或 x64 制品到应用的公开 GitHub Release，再向商店提交 `apps/<应用 ID>/manifest.json`。清单合并到 `main` 后，GitHub Actions 会自动更新索引。 [使用与上架指南](docs/app-store.md)
+
+---
+
 <a id="cli"></a>
 ## CLI 命令速查
 
@@ -240,8 +252,10 @@ nas-relay doctor                                            # 检查架构、Nod
 nas-relay list                                              # 列出全部已安装与关联的应用
 
 # 模板安装、存量接入与生命周期管理
-nas-relay templates list                                    # 查看内置应用模板
+nas-relay templates list                                    # 查看模板（v3.1 同时显示商店缓存）
+nas-relay templates refresh                                 # 从 GitHub 同步商店目录（v3.1）
 nas-relay install dsh --app-id dsh-work --lan --no-mobile   # 一键安装独立 DSH（支持 --strategy python-wheel）
+nas-relay install filebrowser --app-id files --lan          # 安装已同步的 FileBrowser（v3.1）
 nas-relay adopt dsh --detect                                # 自动探测并关联已有 DSH（支持 --readonly / --takeover）
 nas-relay start|stop|restart <app-id>                       # 托管应用启停与重启
 nas-relay upgrade <app-id> --version <ver>                  # 平滑升级（异常自动回切旧版）
@@ -277,8 +291,9 @@ nas-relay route enable <app-id> --channel mobile --restart  # 开启手机入口
 | --- | --- |
 | **完整部署与运维** | [控制台部署与真机验收手册](docs/console-deploy.md) · [一键安装脚本](scripts/install.sh) |
 | **原生 DSH 单独部署** | [原生 DSH 部署教程](docs/deploy-dsh.md) · [DSH 转发插件与启动示例](examples/dsh-relay/README.md) · [DSH 架构图](docs/assets/dsh-app-relay.svg) |
+| **应用商店** | [使用与上架指南](docs/app-store.md) · [独立 GitHub 商店仓库](https://github.com/JiyeHoo/nas-app-store) |
 | **扩展与进阶方案** | [容器 SSH over WebSocket 设计方案](docs/container-ssh.md) · [DSH 模板清单](templates/dsh/manifest.json) |
-| **源码与测试** | [核心引擎](packages/core) · [网关插件](packages/plugin) · [守护进程](packages/daemon) · [前端界面](packages/ui) · [CLI](packages/cli) · [107 项测试](test) |
+| **源码与测试** | [核心引擎](packages/core) · [网关插件](packages/plugin) · [守护进程](packages/daemon) · [前端界面](packages/ui) · [CLI](packages/cli) · [自动化测试](test) |
 
 ---
 
