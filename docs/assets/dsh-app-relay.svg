@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="440" viewBox="0 0 1080 440" role="img" aria-labelledby="title description">
+  <title id="title">从手机和局域网访问 NAS 上的 DSH</title>
+  <desc id="description">Android 浏览器通过迅雷 App 的本机 5050 端口转发，局域网浏览器可访问 NAS 的 8080 端口。两个入口在 OpenClaw 网关汇合，DSH 插件把 HTTP、API 和 WebSocket 送到容器内的原生 DSH Web。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif; }
+      .title { fill: #14213d; font-size: 33px; font-weight: 700; }
+      .caption { fill: #4d5f7a; font-size: 17px; }
+      .name { fill: #15243e; font-size: 24px; font-weight: 700; }
+      .detail { fill: #52647e; font-size: 17px; }
+      .mono { fill: #223a60; font: 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .boundary { fill: #28427b; font-size: 18px; font-weight: 700; }
+      .wire { fill: none; stroke: #365dbb; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .icon { fill: none; stroke: #365dbb; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <linearGradient id="paper" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#fbfdff"/>
+      <stop offset="1" stop-color="#f5f8ff"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="438" rx="26" fill="url(#paper)" stroke="#dce5f2"/>
+  <text x="38" y="61" class="title">访问 NAS 上的 DSH</text>
+  <text x="39" y="91" class="caption">手机和电脑进入同一个原生工作区</text>
+
+  <rect x="365" y="114" width="674" height="283" rx="20" fill="#edf3ff" stroke="#c7d6f7"/>
+  <path d="M390 138h13v13h-13z M394 135v3 M399 135v3 M394 151v3 M399 151v3" class="icon"/>
+  <text x="414" y="151" class="boundary">NAS · OpenClaw 容器</text>
+
+  <rect x="38" y="125" width="254" height="114" rx="15" fill="#ffffff" stroke="#cbd9f1"/>
+  <rect x="54" y="145" width="44" height="44" rx="11" fill="#eaf0fe"/>
+  <rect x="68" y="155" width="16" height="25" rx="3" class="icon"/>
+  <path d="M73 176h6" class="icon"/>
+  <text x="111" y="164" class="name">Android 浏览器</text>
+  <text x="112" y="188" class="detail">通过迅雷 App 转发</text>
+  <rect x="110" y="199" width="162" height="26" rx="7" fill="#f0f4fc"/>
+  <text x="121" y="217" class="mono">127.0.0.1:5050</text>
+
+  <rect x="38" y="269" width="254" height="114" rx="15" fill="#ffffff" stroke="#cbd9f1"/>
+  <rect x="54" y="289" width="44" height="44" rx="11" fill="#e8f4f3"/>
+  <rect x="65" y="300" width="22" height="15" rx="2" fill="none" stroke="#16736a" stroke-width="2"/>
+  <path d="M62 320h28l-3-4H65z" fill="none" stroke="#16736a" stroke-width="2" stroke-linejoin="round"/>
+  <text x="111" y="308" class="name">局域网浏览器</text>
+  <text x="112" y="332" class="detail">使用 NAS 局域网入口</text>
+  <rect x="110" y="343" width="162" height="26" rx="7" fill="#eef6f5"/>
+  <text x="121" y="361" class="mono">NAS_IP:8080</text>
+
+  <path d="M292 182h29a9 9 0 0 1 9 9v60 M292 326h29a9 9 0 0 0 9-9v-66 M330 251h58" class="wire"/>
+  <circle cx="330" cy="251" r="4.5" fill="#365dbb"/>
+  <path d="m387 246 8 5-8 5z" fill="#365dbb"/>
+
+  <rect x="396" y="176" width="214" height="145" rx="15" fill="#ffffff" stroke="#c6d5f1"/>
+  <rect x="412" y="192" width="39" height="39" rx="9" fill="#eaf0fe"/>
+  <path d="M420 211h9l6-8h8 M429 211l6 8h8" class="icon"/>
+  <circle cx="420" cy="211" r="2.4" fill="#365dbb"/>
+  <circle cx="443" cy="203" r="2.4" fill="#365dbb"/>
+  <circle cx="443" cy="219" r="2.4" fill="#365dbb"/>
+  <text x="464" y="217" class="detail">DSH 转发插件</text>
+  <text x="412" y="261" class="name">OpenClaw 网关</text>
+  <rect x="411" y="275" width="180" height="29" rx="8" fill="#f0f4fc"/>
+  <text x="422" y="295" class="mono">/openclaw/dsh/</text>
+
+  <path d="M610 251h178" class="wire"/>
+  <path d="m785 246 8 5-8 5z" fill="#365dbb"/>
+  <text x="702" y="214" text-anchor="middle" class="detail">HTTP / API</text>
+  <text x="702" y="237" text-anchor="middle" class="detail">WebSocket</text>
+
+  <rect x="793" y="176" width="220" height="145" rx="15" fill="#ffffff" stroke="#c6d5f1"/>
+  <rect x="809" y="192" width="39" height="39" rx="9" fill="#eaf0fe"/>
+  <rect x="817" y="200" width="23" height="21" rx="3" class="icon"/>
+  <path d="M817 206h23 M823 213l3 2-3 2 M830 217h4" class="icon"/>
+  <text x="809" y="261" class="name">DSH 原生 Web</text>
+  <rect x="808" y="275" width="186" height="29" rx="8" fill="#f0f4fc"/>
+  <text x="818" y="295" class="mono">127.0.0.1:3089</text>
+
+  <path d="M903 321v16" class="wire" stroke-dasharray="3 5"/>
+  <rect x="793" y="337" width="220" height="37" rx="8" fill="#e4edff" stroke="#cad9fa"/>
+  <path d="M810 348l7-3 7 3v12l-7 3-7-3z M810 348l7 3 7-3 M817 351v12" class="icon"/>
+  <text x="833" y="361" class="boundary">持久化设置和工作区</text>
+</svg>

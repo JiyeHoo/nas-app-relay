@@ -1,8 +1,15 @@
 node_modules/
 .env
 .env.local
+.env.*
+!.env.example
 *.log
 *.pid
 *.token
 *.credentials.yaml
+*.key
+*.pem
+id_ed25519
+id_rsa
+ssh_host_*_key
 openclaw.local.json
