@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { validId } from './paths.mjs'
 
 const templates = fileURLToPath(new URL('../../templates/', import.meta.url))
-const icons = new Set(['dsh','easynvr','files','notes','monitor','custom','media','terminal'])
+const icons = new Set(['dsh','xray','easynvr','files','notes','monitor','custom','media','terminal'])
 const labels = new Map([['ai','AI 助手'],['files','文件与网盘'],['notes','笔记与效率']])
 
 export function supportsStrategy(strategy, device = process) {

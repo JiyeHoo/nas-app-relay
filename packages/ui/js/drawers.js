@@ -1,3 +1,4 @@
+import { storeIconName } from './icons.js'
 import { address, appIcon, installedIconName, btn, dateLabel, esc, formatBytes, kv, label, mountOf, pill, styleFor } from './components.js'
 import { importChoices, strategyFits, wizardBody, wizardFooter } from './access-wizard.js'
 import { plannedTemplates } from './views.js'
@@ -100,7 +101,7 @@ function install(template,state) {
   const browse = btn('选择文件夹','browse-storage',template.id,'sm','data-purpose="install"')
   const mountWarning = folder && storage.defaultAvailable === false ? '默认数据目录暂时不可用，请重新连接数据盘或选择其他目录。' : ''
   const lowSpace = defaultVolume?.kind==='system' && Number.isFinite(defaultVolume.freeBytes) && defaultVolume.freeBytes<2e9 ? '系统盘剩余不足 2 GB，建议选择机械硬盘。' : ''
-  const body = `<div class="store-detail-head">${appIcon(template.icon||'custom')}<div><h4>${esc(template.name)}</h4><p>${esc(template.categoryLabel || '应用')} · v${esc(template.defaultVersion)}</p></div></div>
+  const body = `<div class="store-detail-head">${appIcon(storeIconName(template))}<div><h4>${esc(template.name)}</h4><p>${esc(template.categoryLabel || '应用')} · v${esc(template.defaultVersion)}</p></div></div>
     ${gallery(template,false)}<p>${esc(template.shortDesc||template.summary)}</p>
     <form id="install-form" data-template="${esc(template.id)}" data-root="${esc(root||'')}" data-incompatible="${Boolean(unavailable)}">
     <div class="storage-picker-row"><div><b>数据存放位置 · <span data-storage-kind>${hdd?'机械硬盘':defaultVolume?'系统盘':'默认目录'}</span></b>

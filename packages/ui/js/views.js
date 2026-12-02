@@ -1,3 +1,4 @@
+import { storeIconName } from './icons.js'
 import { address, appIcon, installedIconName, btn, channelForOrigin, dateLabel, diagnostics, esc, formatBytes, icon, kv, label, mountOf, pill, styleFor } from './components.js'
 import { guideView } from './guide.js'
 import { settingsPanel } from './storage-settings.js'
@@ -140,7 +141,7 @@ function storeCard(t, doctor, planned) {
   const unsupported = t.compatible===false || Boolean(t.supportedArch?.length && doctor?.arch && !t.supportedArch.includes(doctor.arch))
   const status = planned ? '规划模板 · 预览' : unsupported ? '查看设备要求' : '可一键安装'
   return `<button type="button" class="store-mini-card" data-action="${planned || unsupported ? 'preview':'install'}" data-id="${esc(t.id)}" aria-haspopup="dialog" ${unsupported && !planned ? 'title="先手动接入已有服务"' : ''}>
-    <span class="store-mini-top">${appIcon(t.icon||t.id)}<span><strong>${esc(t.name)}</strong><small>${esc(t.categoryLabel||'其他应用')}</small></span></span>
+    <span class="store-mini-top">${appIcon(storeIconName(t))}<span><strong>${esc(t.name)}</strong><small>${esc(t.categoryLabel||'其他应用')}</small></span></span>
     <span class="store-mini-desc">${esc(t.shortDesc || t.summary)}</span>
     <span class="store-mini-foot"><small class="${planned||unsupported?'':'available'}">${status}</small><span class="get-pill${planned||unsupported?' soon':''}">${planned||unsupported ? '查看' : '获取'}</span></span></button>`
 }

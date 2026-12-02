@@ -31,7 +31,7 @@ const paths = {
   terminal: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h4"/>',
 }
 
-export const appIconNames = Object.freeze(['dsh','easynvr','assistant','files','notes','monitor','custom','media','terminal','music','photos'])
+export const appIconNames = Object.freeze(['dsh','xray','easynvr','assistant','files','notes','monitor','custom','media','terminal','music','photos'])
 
 const appIconImages = {
   dsh: { path: './assets/deepseek-harness/icon-192.png', size: 192 },
@@ -43,7 +43,12 @@ export function icon(name) {
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`
 }
 
+export function storeIconName(template) {
+  return template?.id === 'xray-proxy' ? 'xray' : template?.icon || template?.id || 'custom'
+}
+
 export function installedIconName(app, template) {
+  if (app.templateId === 'xray-proxy') return 'xray'
   if (app.templateId === 'dsh') return 'dsh'
   if (app.templateId === 'camera-viewer') return 'easynvr'
   // Earlier custom registrations stored the generic AI assistant icon as "dsh".
@@ -58,5 +63,6 @@ export function appIcon(name, size = 52) {
   const mark = image
     ? `<img src="${image.path}" width="${image.size}" height="${image.size}" alt="">`
     : icon(key)
-  return `<span class="app-emblem ${key}${scale}" aria-hidden="true">${mark}</span>`
+  const xrayMark = '<img class="xray-light" src="./assets/xray/logo-light.svg" width="1000" height="1000" alt=""><img class="xray-dark" src="./assets/xray/logo-dark.svg" width="1000" height="1000" alt="">'
+  return `<span class="app-emblem ${key}${scale}" aria-hidden="true">${key === 'xray' ? xrayMark : mark}</span>`
 }
