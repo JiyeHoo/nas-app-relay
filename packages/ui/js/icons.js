@@ -31,7 +31,12 @@ const paths = {
   terminal: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h4"/>',
 }
 
-export const appIconNames = Object.freeze(['dsh','assistant','files','notes','monitor','custom','media','terminal','music','photos'])
+export const appIconNames = Object.freeze(['dsh','easynvr','assistant','files','notes','monitor','custom','media','terminal','music','photos'])
+
+const appIconImages = {
+  dsh: { path: './assets/deepseek-harness/icon-192.png', size: 192 },
+  easynvr: { path: './assets/easynvr/icon.png', size: 1024 },
+}
 
 export function icon(name) {
   const path = Object.hasOwn(paths, name) ? paths[name] : paths.custom
@@ -40,6 +45,7 @@ export function icon(name) {
 
 export function installedIconName(app, template) {
   if (app.templateId === 'dsh') return 'dsh'
+  if (app.templateId === 'camera-viewer') return 'easynvr'
   // Earlier custom registrations stored the generic AI assistant icon as "dsh".
   if (app.templateId === 'custom' && app.icon === 'dsh') return 'assistant'
   return app.icon || template?.icon || 'custom'
@@ -48,8 +54,9 @@ export function installedIconName(app, template) {
 export function appIcon(name, size = 52) {
   const key = appIconNames.includes(name) ? name : 'custom'
   const scale = size <= 32 ? ' mini' : size < 42 ? ' compact' : size === 42 ? ' sm' : size < 52 ? ' medium' : size >= 64 ? ' lg' : ''
-  const mark = key === 'dsh'
-    ? '<img src="./assets/deepseek-harness/icon-192.png" width="192" height="192" alt="">'
+  const image = Object.hasOwn(appIconImages, key) ? appIconImages[key] : null
+  const mark = image
+    ? `<img src="${image.path}" width="${image.size}" height="${image.size}" alt="">`
     : icon(key)
   return `<span class="app-emblem ${key}${scale}" aria-hidden="true">${mark}</span>`
 }
