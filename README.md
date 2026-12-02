@@ -25,9 +25,9 @@
 
 [![PC 模式的访问流向图，电脑与手机分别连接到网关和 DeepSeek Harness](docs/assets/console/desktop-routes.png)](docs/assets/console/desktop-routes.png)
 
-**工作区迁移** · 从检查目录、复制文件到恢复运行，四个阶段的结果都可以回看。
+**存储与设置** · 查看机械硬盘和系统盘的可用空间，选择应用数据目录和界面主题。
 
-[![PC 模式的工作区迁移进度面板，四个阶段均已完成](docs/assets/console/desktop-storage-migration.png)](docs/assets/console/desktop-storage-migration.png)
+[![PC 模式的存储与设置页面，展示机械硬盘、系统盘和主题选项](docs/assets/console/desktop-settings.png)](docs/assets/console/desktop-settings.png)
 
 ## 主要功能
 
