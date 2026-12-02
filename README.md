@@ -3,7 +3,7 @@
   <h1>迅雷 NAS 应用中心</h1>
   <p><strong>在电脑和手机上打开同一个 NAS 工作区，把文档、图片和音乐留在机械硬盘。</strong></p>
   <p>NAS App Relay 是为迅雷私有云 NE200 适配的开源应用管理台。它接入设备已有的 OpenClaw 网关，把应用安装、访问入口和数据目录放在一起。</p>
-  <p><a href="#安装到-ne200"><strong>安装到 NE200</strong></a>　·　<a href="https://github.com/JiyeHoo/nas-app-relay/releases/latest">下载最新版</a>　·　<a href="#用手机逛一遍">手机界面</a>　·　<a href="docs/console-deploy.md">部署手册</a>　·　<a href="LICENSE">MIT 许可证</a></p>
+  <p><a href="#安装到-ne200"><strong>安装到 NE200</strong></a>　·　<a href="https://github.com/JiyeHoo/nas-app-relay/releases/latest">下载最新版</a>　·　<a href="#截图">截图</a>　·　<a href="docs/console-deploy.md">部署手册</a>　·　<a href="LICENSE">MIT 许可证</a></p>
 </div>
 
 <p align="center">
@@ -15,12 +15,21 @@
   <sub>NE200 真机画面 · Android 浏览器宽屏布局 · <a href="docs/assets/console/mobile-home.png">查看手机首页</a></sub>
 </p>
 
-## 用手机逛一遍
+## 截图
 
-| 迅雷 NAS 应用商店 | 访问与转发 | 工作区迁移 |
-| :---: | :---: | :---: |
-| [![手机上的应用商店，展示应用卡片和离线包导入入口](docs/assets/console/mobile-store.png)](docs/assets/console/mobile-store.png) | [![手机上的访问流向图，电脑和手机分别连接同一应用](docs/assets/console/mobile-routes.png)](docs/assets/console/mobile-routes.png) | [![工作区迁移完成，四个阶段都已完成](docs/assets/console/mobile-storage-migration.png)](docs/assets/console/mobile-storage-migration.png) |
-| 选应用，查看详情，决定装在哪里。 | 分别开关电脑和手机入口，一键检查通路。 | 复制文件、恢复运行，随时回来查看进度。 |
+**迅雷 NAS 应用商店** · 浏览应用、接入已有服务，或导入离线安装包。
+
+[![PC 模式的迅雷 NAS 应用商店，按分类展示应用卡片和离线安装入口](docs/assets/console/desktop-store.png)](docs/assets/console/desktop-store.png)
+
+**访问与转发** · 查看电脑和手机各自经过哪条通路打开同一个 NAS 应用。
+
+[![PC 模式的访问流向图，电脑与手机分别连接到网关和 DeepSeek Harness](docs/assets/console/desktop-routes.png)](docs/assets/console/desktop-routes.png)
+
+**工作区迁移** · 从检查目录、复制文件到恢复运行，四个阶段的结果都可以回看。
+
+[![PC 模式的工作区迁移进度面板，四个阶段均已完成](docs/assets/console/desktop-storage-migration.png)](docs/assets/console/desktop-storage-migration.png)
+
+## 主要功能
 
 **装一个新应用，或继续用已有的。** 商店支持一键安装 DeepSeek Harness（DSH）。NAS 联网不便时，可以导入官方离线包，校验通过后再安装。已经运行 DSH 的设备可以关联原服务，继续使用原书签、会话和文件。FileBrowser、Memos、Navidrome 和相册目前提供模板预览。已有的网页服务可以通过向导接入。[安装与接入指南](docs/console-deploy.md)
 
