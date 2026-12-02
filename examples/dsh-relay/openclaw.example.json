@@ -1,0 +1,26 @@
+{
+  "plugins": {
+    "load": {
+      "paths": ["/srv/nas-apps/nas-app-relay/examples/dsh-relay/plugin"]
+    },
+    "entries": {
+      "dsh-native-browser": {
+        "enabled": true,
+        "config": {
+          "upstreamPort": 3089,
+          "launchTokenFile": "/srv/nas-apps/dsh/run/dsh-launch.token",
+          "browserOrigins": [
+            {
+              "origin": "http://192.168.1.20:8080",
+              "portlessHost": "192.168.1.20"
+            },
+            {
+              "origin": "http://127.0.0.1:5050",
+              "portlessHost": "127.0.0.1"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
