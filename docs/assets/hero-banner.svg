@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="NAS App Relay 迅雷 NAS 应用中心">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09111e"/>
+      <stop offset="52%" stop-color="#0d1b2a"/>
+      <stop offset="100%" stop-color="#0b242c"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="18%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="84%" cy="76%" r="50%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="60%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#e2f8f5"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#2dd4bf" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas & Ambient Glow -->
+  <rect width="1200" height="280" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="280" rx="22" fill="url(#glow1)"/>
+  <rect width="1200" height="280" rx="22" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="278" rx="21" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- Subtle Right Decorative Network Nodes -->
+  <g opacity="0.55">
+    <path d="M 790 92 C 860 92, 875 140, 940 140" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="6 6"/>
+    <path d="M 790 188 C 860 188, 875 140, 940 140" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6"/>
+    <path d="M 1012 140 L 1084 140" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-dasharray="6 6"/>
+    <!-- Client Mini Cards -->
+    <rect x="708" y="68" width="84" height="46" rx="11" fill="#111c2d" stroke="#2dd4bf" stroke-opacity="0.45"/>
+    <text x="750" y="96" text-anchor="middle" fill="#ccfbf1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="600">局域网 PC</text>
+    <rect x="708" y="164" width="84" height="46" rx="11" fill="#111c2d" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="750" y="192" text-anchor="middle" fill="#bae6fd" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="600">手机迅雷</text>
+    <!-- Gateway Shield Hub -->
+    <rect x="940" y="106" width="72" height="68" rx="16" fill="#0f2933" stroke="#14b8a6" stroke-width="1.6"/>
+    <path d="M 976 121 L 992 127 V 139 C 992 149 985 156 976 159 C 967 156 960 149 960 139 V 127 Z" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M 970 140 L 974.5 144.5 L 983 135.5" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- NAS App Node -->
+    <rect x="1084" y="106" width="72" height="68" rx="16" fill="#111c2d" stroke="#818cf8" stroke-opacity="0.6"/>
+    <rect x="1102" y="122" width="36" height="14" rx="4" fill="none" stroke="#c7d2fe" stroke-width="2"/>
+    <rect x="1102" y="143" width="36" height="14" rx="4" fill="none" stroke="#c7d2fe" stroke-width="2"/>
+    <circle cx="1110" cy="129" r="2" fill="#34d399"/>
+    <circle cx="1110" cy="150" r="2" fill="#38bdf8"/>
+  </g>
+
+  <!-- Brand Mark -->
+  <g transform="translate(56, 58)">
+    <rect width="68" height="68" rx="18" fill="url(#logoGrad)"/>
+    <rect x="14" y="16" width="40" height="14" rx="4.5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+    <rect x="14" y="38" width="40" height="14" rx="4.5" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+    <path d="M 34 30 V 38" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="23" cy="23" r="2.2" fill="#ffffff"/>
+    <circle cx="23" cy="45" r="2.2" fill="#ffffff"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="144" y="94" fill="url(#titleGrad)" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif" font-size="38" font-weight="800" letter-spacing="-0.5">NAS App Relay</text>
+  <rect x="430" y="68" width="160" height="28" rx="14" fill="#14b8a6" fill-opacity="0.18" stroke="#2dd4bf" stroke-opacity="0.45"/>
+  <text x="510" y="87" text-anchor="middle" fill="#5eead4" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="700">迅雷 NAS 应用中心 v3.0</text>
+
+  <text x="144" y="130" fill="#cbd5e1" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="17" font-weight="500">在电脑和手机上打开同一个 NAS 工作区 · 把大文件留在机械硬盘</text>
+
+  <!-- Divider Beam -->
+  <rect x="56" y="164" width="590" height="2" fill="url(#beam)"/>
+
+  <!-- 4 Feature Pills -->
+  <g transform="translate(56, 188)" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="142" height="36" rx="10" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+    <text x="71" y="23" text-anchor="middle" fill="#e2e8f0">⚡ 零依赖 Node ESM</text>
+
+    <rect x="154" y="0" width="142" height="36" rx="10" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+    <text x="225" y="23" text-anchor="middle" fill="#5eead4">🔀 热加载零重启</text>
+
+    <rect x="308" y="0" width="148" height="36" rx="10" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+    <text x="382" y="23" text-anchor="middle" fill="#7dd3fc">💾 双盘分层存储</text>
+
+    <rect x="468" y="0" width="154" height="36" rx="10" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+    <text x="545" y="23" text-anchor="middle" fill="#c4b5fd">🛡 107 项测试通过</text>
+  </g>
+</svg>
