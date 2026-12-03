@@ -1,21 +1,23 @@
 import { activeRevision, api, finished, loginUrl, watchTask } from './api.js'
 import { address, btn, channelForOrigin, esc, icon, storageCard } from './components.js'
 import { drawerContent, drawerPerf } from './drawers.js'
-import { appMetrics, hardwareDashboard, pages, views } from './views.js'
+import { appMetrics, defaultRegistryUrl, hardwareDashboard, pages, views } from './views.js'
 import { directoryPicker } from './storage-settings.js'
 import { existingService, installMethod, newWizard, strategyFits, suggestedSlug } from './access-wizard.js'
 import { taskSummary } from './task-summary.js'
+import { updateStoreMedia } from './store-media.js'
 
 const $ = id => document.getElementById(id)
 const state = {
   browserOrigin: location.origin,
   page: Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'apps',
   apps: [], templates: [], tasks: [], routes: null, doctor: null, config: null,
+  store:null, storeRefreshing:false, storeOffline:false,
   storage:null, telemetry:null, telemetryHistory:[], checking:null, preference:'system',
   category:'all', drawer: null, detection: null, checks: Object.create(null), logs: Object.create(null), change:null,
 }
 const watchers = new Map()
-let returnFocus, refreshSequence = 0, waiting = false, preference = 'system'
+let returnFocus, refreshSequence = 0, activitySequence = 0, catalogRevision = 0, waiting = false, preference = 'system'
 try { preference = localStorage.getItem('nas-relay-theme') || 'system' } catch {}
 const systemTheme = matchMedia('(prefers-color-scheme: dark)')
 function applyTheme() {
@@ -37,7 +39,7 @@ function showTaskTrigger() {
   const trigger = $('task-trigger')
   trigger.classList.toggle('running',style==='running')
   trigger.classList.toggle('failed',style==='failed')
-  trigger.setAttribute('aria-label',style?'安装进度，'+text:'安装进度与操作记录')
+  trigger.setAttribute('aria-label',style?'操作记录，'+text:'操作记录')
   $('task-label').textContent = text
 }
 function showNav() {
@@ -86,9 +88,9 @@ function closeDrawer() {
   if (returnFocus?.isConnected) returnFocus.focus()
   else $('page-title').focus()
 }
-function openDrawer(type,id) {
+function openDrawer(type,id,fromHistory = false) {
   if (!state.drawer) returnFocus = document.activeElement
-  state.drawer = type==='adopt' ? {type,id,form:newWizard(state.apps)} : {type,id}
+  state.drawer = type==='adopt' ? {type,id,form:newWizard(state.apps)} : {type,id,...(fromHistory && {fromHistory})}
   draw()
   $('drawer').querySelector('button')?.focus()
 }
@@ -109,66 +111,131 @@ function navigate(page, section) {
 }
 window.addEventListener('popstate',() => navigate(Object.hasOwn(pages,location.hash.slice(1)) ? location.hash.slice(1) : 'apps'))
 function updateTaskDrawer() {
-  const body = $('drawer').querySelector('.drawer-body')
+  const drawer = $('drawer'), body = drawer.querySelector('.drawer-body')
+  const focused = drawer.contains(document.activeElement) ? document.activeElement : null
   const scroll = body?.scrollTop || 0
-  const expanded = Array.from(body?.querySelectorAll('details[open]') || [], node => node.closest('[id]')?.id)
+  const details = body?.querySelector('[data-task-details]')
   draw()
-  const updated = $('drawer').querySelector('.drawer-body')
-  for (const id of expanded) {
-    const row = id && document.getElementById(id)
-    const details = row?.querySelector('details')
-    if (details) details.open = true
-  }
+  const updated = drawer.querySelector('.drawer-body')
+  const nextDetails = updated?.querySelector('[data-task-details]')
+  if (details && nextDetails && details.dataset.taskDetails === nextDetails.dataset.taskDetails &&
+      details.dataset.taskAttempt === nextDetails.dataset.taskAttempt) nextDetails.open = details.open
   if (updated) updated.scrollTop=scroll
+  if (focused) {
+    const nextFocus = [...drawer.querySelectorAll('button, a[href], summary, [tabindex]')].find(node =>
+      node.tagName === focused.tagName && node.dataset.action === focused.dataset.action &&
+      node.dataset.id === focused.dataset.id && node.dataset.nav === focused.dataset.nav &&
+      node.getAttribute('href') === focused.getAttribute('href'))
+    const title = drawer.querySelector('[data-task-result-title]')
+    const close = drawer.querySelector('[data-action=close]')
+    const target = (!details && title) || nextFocus || title || close
+    target?.focus({preventScroll:true})
+  }
+}
+function observeTask(id) {
+  if (watchers.has(id)) return
+  watchers.set(id, watchTask(id, next => {
+    activitySequence++
+    const existing = state.tasks.findIndex(task => task.id === id)
+    const wasActive = existing >= 0 && !finished(state.tasks[existing])
+    if (existing >= 0) state.tasks[existing] = next
+    else state.tasks.unshift(next)
+    if (state.page === 'library' && wasActive !== !finished(next)) repaintActivityView()
+    else showTaskTrigger()
+    if (state.drawer?.type==='tasks' && (!state.drawer.id || state.drawer.id===id)) updateTaskDrawer()
+    if (finished(next)) {
+      watchers.delete(id)
+      refreshActivity(true).catch(error=>toast(error.message))
+    }
+  }, error => toast(error.message)))
 }
 function observeTasks() {
-  for (const task of state.tasks) {
-    if (finished(task) || watchers.has(task.id)) continue
-    watchers.set(task.id, watchTask(task.id, next => {
-      const existing = state.tasks.findIndex(t=>t.id === next.id)
-      if (existing >= 0) state.tasks[existing] = next
-      showTaskTrigger()
-      if (state.drawer?.type==='tasks') updateTaskDrawer()
-      if (finished(next)) {
-        watchers.delete(next.id)
-        refresh().catch(error=>toast(error.message))
-      }
-    }, error => toast(error.message)))
-  }
+  for (const task of state.tasks) if (!finished(task)) observeTask(task.id)
+}
+function readCatalog(catalog) {
+  if (catalog.store?.registryUrl !== state.store?.registryUrl || catalog.store?.fetchedAt !== state.store?.fetchedAt)
+    state.storeOffline = false
+  state.templates = catalog.templates
+  state.store = catalog.store
 }
 async function refresh(withDoctor = false) {
   const sequence = ++refreshSequence
-  const [apps,templates,tasks,routes,config,doctor,active,storage] = await Promise.all([
-    api('apps'), api('templates'), api('tasks'), api('routes'), api('system/config'),
-    withDoctor || !state.doctor ? api('system/doctor') : state.doctor, activeRevision(), retrieveStorage(),
+  const revision = catalogRevision
+  const activity = activitySequence
+  const [live,templates,config,doctor,storage] = await Promise.all([
+    readActivity(), api('templates'), api('system/config'),
+    withDoctor || !state.doctor ? api('system/doctor') : state.doctor, retrieveStorage(),
   ])
   if (sequence !== refreshSequence) return
-  Object.assign(state,{apps:apps.apps,templates:templates.templates,tasks:tasks.tasks,routes,config,doctor,active,storage})
+  Object.assign(state,{config,doctor,storage})
+  if (activity === activitySequence) Object.assign(state,live)
+  if (revision === catalogRevision) readCatalog(templates)
   diskSampleAt=Date.now()
-  // Do not replace a user's settings form while unrelated tasks finish.
-  if (state.page !== 'settings' || !document.querySelector('#config-form :focus')) render()
+  const editedStore = [...document.querySelectorAll('#store-config-form input')].some(field => field.value !== field.defaultValue)
+  if (state.page !== 'settings' || (!editedStore && !document.querySelector('#config-form :focus, #store-config-form :focus'))) render()
   else showNav()
   if (state.drawer?.type==='tasks') updateTaskDrawer()
   observeTasks()
   if (state.page==='apps') void sampleTelemetry()
 }
+async function refreshStore() {
+  state.storeRefreshing = true
+  render()
+  try {
+    const catalog = await api('templates/refresh','POST')
+    catalogRevision++
+    readCatalog(catalog)
+    state.storeOffline = false
+    await refreshActivity(true).catch(() => toast('商店已同步，暂时无法核对已安装应用的版本。'))
+  } catch {
+    state.storeOffline = true
+    toast('暂时无法刷新商店。可在「存储与设置」填写 GitHub 加速前缀，或导入离线安装包。')
+  } finally {
+    state.storeRefreshing = false
+    if (state.page === 'library') {
+      const restoreFocus = !state.drawer && document.activeElement === document.body
+      render()
+      if (restoreFocus) $('view').querySelector('[data-action=refresh-store]')?.focus({preventScroll:true})
+    }
+  }
+}
+async function readActivity() {
+  const [apps,routes,tasks,active] = await Promise.all([api('apps'),api('routes'),api('tasks'),activeRevision()])
+  return {apps:apps.apps,routes,tasks:tasks.tasks,active}
+}
+function repaintActivityView() {
+  const view = $('view')
+  const previousFocus = state.drawer ? returnFocus : document.activeElement
+  const focused = view.contains(previousFocus) ? previousFocus : null
+  render()
+  if (!focused) return
+  const nextFocus = [...view.querySelectorAll('button, a[href]')].find(node =>
+    node.dataset.action === focused.dataset.action && node.dataset.id === focused.dataset.id &&
+    node.getAttribute('href') === focused.getAttribute('href'))
+  if (state.drawer) returnFocus = nextFocus
+  else (nextFocus || $('page-title')).focus({preventScroll:true})
+}
+async function refreshActivity(duringAction = false) {
+  const sequence = ++activitySequence
+  const live = await readActivity()
+  if (sequence !== activitySequence || (waiting && !duringAction)) return
+  const changed = JSON.stringify(state.apps) !== JSON.stringify(live.apps) ||
+    live.routes.revision !== state.routes?.revision || live.active !== state.active
+  const changedTasks = JSON.stringify(state.tasks) !== JSON.stringify(live.tasks)
+  Object.assign(state,live)
+  if ((changed && state.page === 'apps') || ((changed || changedTasks) && state.page === 'library')) repaintActivityView()
+  else if (!$('device').querySelector('i') && state.page==='apps' && !state.drawer) render()
+  else showTaskTrigger()
+  if ((changed || changedTasks) && state.drawer?.type==='tasks') updateTaskDrawer()
+  observeTasks()
+}
 // Refresh live service state even when changes originate in the CLI or supervisor.
-// Keep open forms, expanded diagnostics and keyboard focus intact.
 let polling = false
 setInterval(async () => {
   if (polling || waiting || document.hidden || !state.config) return
   polling = true
-  const sequence = refreshSequence
   try {
-    const [apps, routes, tasks, active] = await Promise.all([api('apps'),api('routes'),api('tasks'),activeRevision()])
-    if (sequence!==refreshSequence || waiting) return
-    const changed=JSON.stringify(state.apps)!==JSON.stringify(apps.apps) || routes.revision!==state.routes.revision || active!==state.active
-    const changedTasks=JSON.stringify(state.tasks)!==JSON.stringify(tasks.tasks)
-    Object.assign(state,{apps:apps.apps,routes,tasks:tasks.tasks,active})
-    if ((changed || !$('device').querySelector('i')) && state.page==='apps' && !state.drawer) render()
-    else showTaskTrigger()
-    if (changedTasks && state.drawer?.type==='tasks') updateTaskDrawer()
-    observeTasks()
+    await refreshActivity()
   } catch {
     $('device').textContent = '暂时无法连接设备'
   } finally { polling = false }
@@ -310,6 +377,8 @@ function updateInstall(strategies = false) {
   if (!form) return
   const {appId,version,strategy} = form.elements
   const t=state.templates.find(item=>item.id===form.dataset.template)
+  const submit=document.querySelector('[type=submit][form=install-form]')
+  if (!t) { if (submit) submit.disabled=true; return }
   if (strategies) {
     const choices = t.versions.find(v=>v.version === version.value)?.strategies || []
     const available = choices.filter(s => strategyFits(s,state.doctor))
@@ -337,7 +406,6 @@ function updateInstall(strategies = false) {
     warning.textContent=missing?'所选数据目录暂时不可用，请检查挂载或选择其他位置。':volume?.kind==='system' && Number.isFinite(volume.freeBytes) && volume.freeBytes<2e9?'系统盘剩余不足 2 GB，建议选择机械硬盘。':''
     warning.hidden=!warning.textContent
   }
-  const submit=document.querySelector('[type=submit][form=install-form]')
   if (submit) submit.disabled=missing || form.dataset.incompatible==='true'
 }
 async function copy(value) {
@@ -390,9 +458,11 @@ async function advanceWizard(form) {
 function appPath(id, action='') { return 'apps/' + encodeURIComponent(id) + (action ? '/' + action : '') }
 function routePath(id, action='') { return 'routes/' + encodeURIComponent(id) + (action ? '/' + action : '') }
 async function followTask(response) {
-  openDrawer('tasks',response.taskId)
-  await refresh()
-  $('task-'+response.taskId)?.scrollIntoView({block:'nearest'})
+  activitySequence++
+  if (!watchers.has(response.taskId)) state.tasks = state.tasks.filter(task => task.id !== response.taskId)
+  const fromHistory = state.drawer?.type==='tasks' && state.drawer.id===response.taskId && state.drawer.fromHistory
+  openDrawer('tasks',response.taskId,fromHistory)
+  observeTask(response.taskId)
 }
 async function act(button) {
   const {action, id, channel, version} = button.dataset
@@ -411,7 +481,21 @@ async function act(button) {
     case 'storage-open': await listDirectory(button.dataset.path||''); return
     case 'storage-back': endPicker(); return
     case 'storage-choose': await useDirectory(); return
-    case 'tasks': case 'offline': openDrawer(action); return
+    case 'tasks': openDrawer(action,id || undefined); return
+    case 'offline': openDrawer(action); return
+    case 'select-task':
+      if (state.drawer?.type !== 'tasks' || state.drawer.id || !state.tasks.some(task => task.id === id)) return
+      openDrawer('tasks',id,true)
+      $('drawer').querySelector('[data-task-result-title]')?.focus({preventScroll:true})
+      return
+    case 'task-history': {
+      if (state.drawer?.type !== 'tasks' || !state.drawer.fromHistory) return
+      const taskId = state.drawer.id
+      openDrawer('tasks')
+      const row = [...$('drawer').querySelectorAll('[data-action=select-task]')].find(item => item.dataset.id === taskId)
+      row?.focus()
+      return
+    }
     case 'filter-category': state.category=id; render(); return
     case 'wizard-back': {
       const form=$('access-form')
@@ -423,9 +507,17 @@ async function act(button) {
     }
     case 'library': navigate('library'); return
     case 'refresh': await refresh(true); return
+    case 'refresh-store': await refreshStore(); return
+    case 'reset-store-source': {
+      const form = $('store-config-form')
+      form.elements.registryUrl.value = defaultRegistryUrl
+      form.querySelector('.form-error').hidden = true
+      form.elements.registryUrl.focus({preventScroll:true})
+      return
+    }
     case 'adopt': state.detection = null; openDrawer('adopt'); void detect(); return
     case 'detect': await detect(); return
-    case 'phone': case 'install': case 'preview': case 'lifecycle': openDrawer(action,id); return
+    case 'phone': case 'install': case 'preview': case 'lifecycle': case 'store-upgrade': openDrawer(action,id); return
     case 'manage-route': {
       const section = channel ? 'channel-' + id + '-' + channel : 'route-' + id
       navigate('routes',section)
@@ -489,9 +581,14 @@ async function act(button) {
       if (confirm('恢复至 v' + version + ' 并重启应用？')) await followTask(await api(appPath(id,'rollback'),'POST',{version}))
       return
     case 'retry': await followTask(await api('tasks/' + id + '/retry','POST')); return
-    case 'cancel-task':
-      if (!confirm('确认取消此失败任务？')) return
-      await api('tasks/' + id + '/cancel','POST'); await refresh(); return
+    case 'cancel-task': {
+      const task = state.tasks.find(item => item.id === id)
+      if (!(task?.cancellable || task?.status === 'failed')) return
+      if (!confirm('确认取消此任务？')) return
+      await api('tasks/' + encodeURIComponent(id) + '/cancel','POST')
+      await refreshActivity(true)
+      return
+    }
     case 'use-origin': $('config-form').elements.lan.value=location.origin; $('config-form').elements.lanAlias.value=''; return
     case 'logout': await api('auth/logout','POST'); location.replace(loginUrl); return
   }
@@ -523,14 +620,34 @@ async function submit(form) {
     if (data.get('strategy') !== 'auto') options.strategy = data.get('strategy')
     if (data.get('workspaceDir')?.trim()) options.workspaceDir = data.get('workspaceDir').trim()
     else if (data.get('dataRoot')?.trim()) options.dataRoot=data.get('dataRoot').trim()
-    await followTask(await api('templates/' + form.dataset.template + '/install','POST',options))
-  } else if (form.id === 'upgrade-form') {
-    if (confirm('安装所选版本并重启应用？')) await followTask(await api(appPath(id,'upgrade'),'POST',{version:data.get('version')}))
+    await followTask(await api('templates/' + encodeURIComponent(form.dataset.template) + '/install','POST',options))
+  } else if (form.id === 'store-upgrade-form') {
+    const drawer = state.drawer
+    try {
+      await followTask(await api(appPath(id,'upgrade'),'POST',{version:data.get('version'),fromVersion:data.get('fromVersion')}))
+    } catch (error) {
+      if (!['APP_VERSION_CHANGED','STORE_UPDATE_CHANGED'].includes(error.code)) throw error
+      const updated = await refreshActivity(true).then(() => true, () => false)
+      if (!updated) throw error
+      if (state.drawer === drawer) draw()
+      toast(error.message)
+    }
   } else if (form.id === 'uninstall-form') {
     const app = state.apps.find(a=>a.id===id), purgeData = data.has('purge')
     if (purgeData && data.get('confirm') !== app.name) throw new Error('请准确输入应用名称以清除数据')
     if (!confirm(purgeData ? '确认永久删除此应用的专用数据并卸载？' : '卸载应用并保留会话和工作区文件？')) return
     await followTask(await api(appPath(id),'DELETE',{purgeData,confirmAppName:data.get('confirm') || ''}))
+  } else if (form.id === 'store-config-form') {
+    const store = {registryUrl:data.get('registryUrl').trim(),githubMirrorPrefix:data.get('githubMirrorPrefix').trim()}
+    const result = await api('system/config','PATCH',{store})
+    for (const name of Object.keys(store)) {
+      const field = form.elements[name]
+      if (field.value === data.get(name)) field.value = result.store[name]
+      field.defaultValue = result.store[name]
+    }
+    state.storeOffline = false
+    await refresh()
+    toast('商店设置已保存')
   } else if (form.id === 'config-form') {
     const channels = {}
     for (const channel of ['lan','mobile']) {
@@ -562,6 +679,8 @@ async function perform(fn,button) {
   } finally { waiting = false; if (button) button.disabled = false }
 }
 
+document.addEventListener('load',updateStoreMedia,true)
+document.addEventListener('error',updateStoreMedia,true)
 document.addEventListener('click',event => {
   const target = event.target.closest('[data-action],[data-nav]')
   if (!target) return

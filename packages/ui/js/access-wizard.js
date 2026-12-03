@@ -60,7 +60,7 @@ export function importChoices(templates, device) {
     .map(s=>({templateId:t.id,version:v.version,strategy:s.type,name:t.name,sha256:s.sha256,label:installMethod(s)}))))
 }
 export function installMethod(strategy) {
-  const type = ({npm:'npm 安装包','python-wheel':'wheel 安装包'})[strategy.type] || strategy.type
+  const type = ({npm:'npm 安装包','python-wheel':'wheel 安装包','single-binary':'独立程序'})[strategy.type] || strategy.type
   const arch = (strategy.arch || []).map(v => v === 'arm64' ? 'ARM64' : v).join('/')
   const platform = (strategy.platform || []).map(v => ({linux:'Linux',darwin:'macOS',win32:'Windows'})[v] || v).join('/')
   return [arch,type].filter(Boolean).join(' ') + (platform ? '（' + platform + '）' : '')

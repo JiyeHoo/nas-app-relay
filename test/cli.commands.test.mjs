@@ -24,7 +24,7 @@ test('CLI 使用认证桥接控制面、等待终态并保留重试 ID', async t
     for await (const chunk of req) data += chunk;
     observed.push({url:req.url,method:req.method,body:data ? JSON.parse(data) : null});
     res.setHeader('Content-Type','application/json');
-    if (req.url === '/api/v1/templates/dsh/install' || req.url === '/api/v1/tasks/t1/retry') {
+    if (['/api/v1/templates/dsh/install','/api/v1/templates/filebrowser/install','/api/v1/tasks/t1/retry'].includes(req.url)) {
       res.writeHead(202); res.end('{"taskId":"t1"}');
     } else if (req.url === '/api/v1/tasks/t1') {
       res.end(JSON.stringify({id:'t1',status:failed ? 'failed' : 'succeeded', stages:[],message:'task ended'}));
@@ -39,6 +39,11 @@ test('CLI 使用认证桥接控制面、等待终态并保留重试 ID', async t
   assert.equal(observed[0].url,'/api/v1/templates/dsh/install');
   assert.deepEqual(observed[0].body,{enabledChannels:{lan:true,mobile:true},strategy:'python-wheel'});
   failed = false;
+  await command('templates','refresh');
+  assert.deepEqual(observed.at(-1),{url:'/api/v1/templates/refresh',method:'POST',body:{}});
+  await command('install','filebrowser','--app-id','files','--strategy','single-binary');
+  const generic = observed.find(item=>item.url==='/api/v1/templates/filebrowser/install');
+  assert.deepEqual(generic?.body,{appId:'files',enabledChannels:{lan:true,mobile:false},strategy:'single-binary'});
   assert.equal(JSON.parse((await command('tasks','retry','t1','--json')).stdout).id,'t1');
   await command('route','disable','dsh','--channel','mobile','--restart');
   assert.deepEqual(observed.at(-1).body,{enabledChannels:{mobile:false},confirmRestart:true});

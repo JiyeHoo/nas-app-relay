@@ -2,7 +2,8 @@ import { checkAppRoute } from '../core/route-checker.mjs';
 import { createTelemetry } from '../core/telemetry.mjs';
 import { doctor } from '../core/doctor.mjs';
 import { importArtifact } from '../core/artifact-cache.mjs';
-import { listTemplates } from '../core/template-loader.mjs';
+import { validateStoreConfig } from '../core/store-urls.mjs';
+import { readStoreMedia } from '../core/store-media.mjs';
 import {browseStorage, makeStorageDir, setDefaultStorage} from '../core/storage.mjs';
 import {readStorageStatus} from '../core/storage-monitor.mjs';
 
@@ -25,7 +26,6 @@ function requireFields(value, allowed) {
 }
 
 function validateChannelPatch(body, config) {
-  requireFields(body, ['channels', 'confirmRestart']);
   requireFields(body.channels, ['mobile', 'lan']);
   const channels = structuredClone(config.channels);
   for (const [name, value] of Object.entries(body.channels)) {
@@ -47,6 +47,15 @@ function validateChannelPatch(body, config) {
 export async function handleApi(ctx) {
   const { store, services, req, res, pathname, body } = ctx;
   const method = req.method;
+  const media = /^\/store-media\/([a-z][a-z0-9-]{0,62})\/([a-f0-9]{64})$/.exec(pathname);
+  if (media && (method === 'GET' || method === 'HEAD')) {
+    const { type, bytes } = await (services.storeMedia?.(media[1], media[2]) ?? readStoreMedia(store, media[1], media[2]));
+    res.writeHead(200, {
+      'Content-Type': type, 'Content-Length': bytes.length, 'Cross-Origin-Resource-Policy': 'same-origin',
+    });
+    res.end(method === 'HEAD' ? undefined : bytes);
+    return;
+  }
   if (pathname === '/system/storage') {
     if (method === 'GET') return {body:await readStorageStatus(store)};
     if (method === 'PATCH') {
@@ -63,14 +72,27 @@ export async function handleApi(ctx) {
   if (method === 'GET' && pathname === '/system/doctor') return {body: await doctor(store)};
   if (method === 'POST' && pathname === '/artifacts/import') {
     requireFields(body, ['templateId','version','strategy','sha256','sourcePath']);
-    const templates = (services.listTemplates ?? listTemplates)();
+    const templates = services.listTemplates?.();
     return {body: await importArtifact(store.root,body,templates,store)};
   }
   if (method === 'GET' && pathname === '/system/config') return {body: {...store.config(),relayRoot:store.root}};
   if (method === 'PATCH' && pathname === '/system/config') {
-    const channels = validateChannelPatch(body, store.config());
-    if (services.configure) await services.configure(channels, body.confirmRestart === true);
-    else store.update(({config}) => { config.channels = channels; });
+    requireFields(body, ['channels', 'confirmRestart', 'store']);
+    if (body.channels === undefined && body.store === undefined)
+      throw httpError(400, 'INVALID_FIELDS', '请选择要更新的设置');
+    const current = store.config();
+    const channels = body.channels === undefined ? undefined : validateChannelPatch(body, current);
+    let storeSettings;
+    if (body.store !== undefined) {
+      requireFields(body.store, ['registryUrl', 'githubMirrorPrefix']);
+      try { storeSettings = validateStoreConfig({...current.store, ...body.store}); }
+      catch (error) { throw httpError(400, 'INVALID_STORE_CONFIG', error.message); }
+    }
+    if (services.configure) await services.configure(channels, body.confirmRestart === true, storeSettings);
+    else store.update(({config}) => {
+      if (channels) config.channels = channels;
+      if (storeSettings) config.store = storeSettings;
+    });
     return {body: {...store.config(),relayRoot:store.root}};
   }
   if (method === 'POST' && pathname === '/auth/logout') {

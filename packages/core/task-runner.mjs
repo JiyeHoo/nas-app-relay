@@ -15,15 +15,17 @@ const fault = (status, code, message) => Object.assign(new Error(message), {stat
 const stamp = () => new Date().toISOString();
 
 export class TaskRunner {
-  constructor(store, execute, {canResumeUninstall=()=>false,atMigrationTarget=()=>false} = {}) {
+  constructor(store, execute, {canResumeUninstall=()=>false,atMigrationTarget=()=>false,validateStoreUpgrade=()=>{}} = {}) {
     this.canResumeUninstall = canResumeUninstall;
     this.atMigrationTarget = atMigrationTarget;
+    this.validateStoreUpgrade = validateStoreUpgrade;
     this.session = randomUUID();
     this.store = store;
     this.execute = execute;
     this.events = new EventEmitter();
     this.events.setMaxListeners(0);
     this.pending = new Set();
+    this.active = new Map();
     this.closing = false;
   }
   path(id, ext='json') {
@@ -100,6 +102,7 @@ export class TaskRunner {
   run(operation, appId, options = {}, retryId = null) {
     const id = retryId || randomUUID();
     this.acquire(appId,id);
+    const controller = new AbortController();
     let task;
     try {
       const existing = this.store.apps().find(app => app.id === appId);
@@ -113,12 +116,54 @@ export class TaskRunner {
       if (retryId && !cleanupOnly && operation !== 'install' && task.instanceCreatedAt !== existing?.createdAt)
         throw fault(409,'INSTANCE_CHANGED','原任务对应的应用实例已变更，请重新发起操作');
       if (retryId && task.status !== 'failed') throw fault(409,'TASK_NOT_FAILED','只有失败任务可以重试');
-      Object.assign(task, {status:'queued', stage:null, message:'', attempts:task.attempts+1,
+      if (operation==='upgrade' && options.fromVersion!==undefined)
+        this.validateStoreUpgrade(existing,options);
+      delete task.progress;
+      Object.assign(task, {status:'queued', stage:null, message:'', cancellable:true, attempts:task.attempts+1,
         stages:Object.entries(operation==='migrate' ? migrationPhases : phases).map(([id,label])=>({id,label,status:'pending'}))});
       this.save(task, retryId ? '重试任务' : '任务已排队');
     } catch (error) { this.release(appId); throw error; }
+    this.active.set(id,{task,controller});
     const work = new Promise(resolve => setImmediate(resolve)).then(async () => {
+      const {signal} = controller;
+      let progressAt = 0;
+      let progressTimer;
+      const flushProgress = () => {
+        clearTimeout(progressTimer);
+        progressTimer = undefined;
+        progressAt = performance.now();
+        this.save(task);
+      };
+      const context = { signal,
+        reportProgress: progress => {
+          if (signal.aborted) return;
+          const previous = task.progress;
+          task.progress = progress;
+          const now = performance.now();
+          if (progress.kind !== previous?.kind || progress.totalBytes !== previous?.totalBytes ||
+              progress.receivedBytes < previous?.receivedBytes || now - progressAt >= 250) {
+            flushProgress();
+          } else if (!progressTimer) {
+            progressTimer = setTimeout(() => {
+              progressTimer = undefined;
+              if (!signal.aborted && task.status === 'running') {
+                try { flushProgress(); } catch { /* The next task transition still writes its durable state. */ }
+              }
+            }, 250 - (now - progressAt));
+          }
+        },
+        beginCommit: () => {
+          signal.throwIfAborted();
+          if (task.cancellable) {
+            task.cancellable = false;
+            this.save(task);
+          }
+        },
+      };
       const stage = (name, detail = '') => {
+        signal.throwIfAborted();
+        clearTimeout(progressTimer);
+        progressTimer = undefined;
         const next = task.stages.find(item => item.id === name);
         if (!next) throw Error('未知任务阶段');
         for (const item of task.stages) if (item.status === 'running') item.status = 'succeeded';
@@ -128,21 +173,30 @@ export class TaskRunner {
             if (item.status==='pending') item.status='skipped';
           }
         }
+        delete task.progress;
         Object.assign(next,{status:'running',detail:redactSecret(detail)});
         Object.assign(task,{stage:name,status:'running'});
         this.save(task, detail || next.label);
       };
       try {
-        await this.execute(operation,appId,options,stage);
+        signal.throwIfAborted();
+        await this.execute(operation,appId,options,stage,context);
+        signal.throwIfAborted();
         for (const item of task.stages) if (item.status === 'running') item.status = 'succeeded';
         task.status = 'succeeded';
-        this.save(task, '任务完成');
       } catch (error) {
-        const failed = task.stages.find(s => s.status === 'running') || (operation==='migrate' && task.stages[0]);
-        if (failed) { failed.status = 'failed'; task.stage = failed.id; }
-        Object.assign(task,{status:'failed',message:redactSecret(error.message)});
-        this.save(task, task.message);
-      } finally { this.release(appId); }
+        const cancelled = signal.aborted && (error === signal.reason || (error?.name === 'AbortError' && error.cause === signal.reason));
+        const status = cancelled ? 'cancelled' : 'failed';
+        const stopped = task.stages.find(s => s.status === 'running') || (status === 'failed' && operation==='migrate' && task.stages[0]);
+        if (stopped) { stopped.status = status; task.stage = stopped.id; }
+        Object.assign(task,{status,message:cancelled ? '任务已取消' : redactSecret(error?.message ?? String(error))});
+      } finally {
+        clearTimeout(progressTimer);
+        task.cancellable = false;
+        delete task.progress;
+        try { this.save(task, task.status === 'succeeded' ? '任务完成' : task.message); }
+        finally { this.active.delete(id); this.release(appId); }
+      }
     });
     this.pending.add(work);
     work.then(() => this.pending.delete(work), () => this.pending.delete(work));
@@ -154,9 +208,19 @@ export class TaskRunner {
   }
   cancel(id) {
     const task = this.read(id);
-    if (task.status !== 'failed') throw fault(409,'TASK_ACTIVE','可取消已失败并完成临时文件清理的任务');
-    task.status = 'cancelled';
-    this.save(task,'任务已取消');
+    if (task.status === 'cancelling' || task.status === 'cancelled') return this.get(id);
+    if (task.status === 'failed') {
+      Object.assign(task,{status:'cancelled',cancellable:false});
+      this.save(task,'任务已取消');
+      return this.get(id);
+    }
+    const active = this.active.get(id);
+    if (!active?.task.cancellable)
+      throw fault(409,'TASK_NOT_CANCELLABLE','已开始切换应用或任务已完成，无法取消');
+    const cancelling = {...active.task,status:'cancelling',cancellable:false,message:'正在停止并清理临时文件'};
+    this.save(cancelling,cancelling.message);
+    Object.assign(active.task,cancelling);
+    active.controller.abort(new Error('任务已取消'));
     return this.get(id);
   }
   recover() {
@@ -173,8 +237,11 @@ export class TaskRunner {
           task.stage==='confirm' && identityMatches && this.atMigrationTarget(app,task.options) :
           task.stage === 'route' && (task.operation === 'uninstall' ? !app && !this.canResumeUninstall(appId,task.instanceCreatedAt) :
             identityMatches && !!task.targetVersion && app?.currentVersion === task.targetVersion);
-        task.status = committed ? 'succeeded' : 'failed';
-        task.message = committed ? '守护进程重启后已核实操作完成' : '守护进程重启，检查当前状态后可重试';
+        task.status = committed ? 'succeeded' : status === 'cancelling' ? 'cancelled' : 'failed';
+        task.message = committed ? '守护进程重启后已核实操作完成' : status === 'cancelling' ? '任务已取消' :
+          '守护进程重启，检查当前状态后可重试';
+        task.cancellable = false;
+        delete task.progress;
         for (const s of task.stages) if (s.status === 'running') s.status = task.status;
         this.save(task,task.message);
       });

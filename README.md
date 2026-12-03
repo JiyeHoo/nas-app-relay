@@ -195,14 +195,16 @@ sequenceDiagram
 > [!NOTE]
 > **安装前提**：先确认 Android **迅雷NAS APP** 已能正常打开这台 NAS 的 OpenClaw；以下操作在 **OpenClaw Gateway 所在的 Linux 容器环境**中以同一系统用户执行，需要 `OpenClaw CLI`、`Node.js >= 24.9.0` 与一个可持久化的私有目录。
 
-### 1. 获取 3.0 源码
+### 1. 获取 v3.2.1 源码
 
-联网环境直接克隆；离线 NAS 可在电脑上[下载 v3.0.0 发布包与校验文件](https://github.com/JiyeHoo/nas-app-relay/releases/tag/v3.0.0)，传入 NAS 校验解压后进入目录：
+从默认分支 `master` 获取包含应用商店的控制台。NAS 无法连 GitHub 时，可以在电脑上克隆后，将源码传入 NAS。
 
 ```sh
-git clone --branch v3.0.0 --depth 1 https://github.com/JiyeHoo/nas-app-relay.git
+git clone --branch master --depth 1 https://github.com/JiyeHoo/nas-app-relay.git
 cd nas-app-relay
 ```
+
+如需 v3.0.0 的发布包与校验文件，可从 GitHub Releases 下载。 [v3.0.0 发布包](https://github.com/JiyeHoo/nas-app-relay/releases/tag/v3.0.0)
 
 ### 2. 一键安装并交由 Gateway 自动托管
 
@@ -233,9 +235,11 @@ NAS_RELAY_MANAGE_DAEMON=1 sh scripts/install.sh
 <a id="app-store"></a>
 ## GitHub 应用商店与上架
 
-商店目录已在 GitHub 公开，收录 DeepSeek Harness 和 FileBrowser。清单记录应用版本和制品指纹，单二进制安装包由各应用的 GitHub Release 分发。 [商店仓库](https://github.com/JiyeHoo/nas-app-store) · [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
+商店目录已在 GitHub 公开，收录 DeepSeek Harness、FileBrowser 等应用。清单记录应用版本和制品指纹，单二进制安装包由各应用的 GitHub Release 分发。 [商店仓库](https://github.com/JiyeHoo/nas-app-store) · [公开索引](https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json)
 
-使用 v3.1 控制台，在「应用商店」点击「刷新商店」即可获取新应用和版本。当前 GitHub Releases 提供 v3.0.0，如需使用 GitHub 商店，请使用支持该功能的 v3.1 构建。 [平台发布记录](https://github.com/JiyeHoo/nas-app-relay/releases)
+使用默认分支的 v3.2.1 控制台，在「应用商店」点击「刷新商店」即可获取新应用和版本。在线安装和更新时，进度页会显示下载速度，开始切换应用前可以取消。 [安装说明](#install)
+
+从 v3.2 开始，已托管的应用有兼容的新版本时，商店卡片会显示「有更新」。点「更新」核对版本，确认后由控制台校验制品、重启应用并沿用原有数据目录和访问地址。 [更新与回退说明](docs/app-store.md#在商店更新已安装的应用)
 
 发布应用时，先上传 Linux ARM64 或 x64 制品到应用的公开 GitHub Release，再向商店提交清单和图标。也可以附带截图，展示在应用详情中。合并到 `main` 后，GitHub Actions 会校验素材并自动更新索引。 [使用与上架指南](docs/app-store.md)
 

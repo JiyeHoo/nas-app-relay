@@ -5,6 +5,7 @@ import { basename, isAbsolute, join } from 'node:path';
 import {readJson} from './atomic-fs.mjs';
 import {openVolumeDir, sameMount, storageStatus} from './storage.mjs';
 import {createStore} from './state-store.mjs';
+import {getCatalog} from './store-registry.mjs';
 
 const maxSize = 384 * 1024 * 1024;
 const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
@@ -19,13 +20,15 @@ function verify(stat, directory) {
     throw new Error(directory ? '缓存目录须属于当前用户且权限为 0700' : '制品须为当前用户拥有的 0600 普通文件');
 }
 
-async function copyChecked(source, dest, size, approvedHashes) {
+async function copyChecked(source, dest, size, approvedHashes, signal) {
+  signal?.throwIfAborted();
   const output = await open(dest, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
   try {
     const hash = createHash('sha256');
     const buffer = Buffer.allocUnsafe(256 * 1024);
     let count = 0;
     for (;;) {
+      signal?.throwIfAborted();
       const {bytesRead} = await source.read(buffer,0,buffer.length,null);
       if (!bytesRead) break;
       count += bytesRead;
@@ -37,6 +40,7 @@ async function copyChecked(source, dest, size, approvedHashes) {
     const digest = hash.digest('hex');
     if (count !== size || !approvedHashes.includes(digest)) throw failure(422,'ARTIFACT_MISMATCH','安装包大小或 SHA-256 与所选模板不符，请检查版本和安装方式');
     await output.sync();
+    signal?.throwIfAborted();
     return digest;
   } catch (err) {
     await unlink(dest);
@@ -106,7 +110,8 @@ async function openSource(path) {
 }
 
 export async function importArtifact(root, input, templates, store) {
-  const template = templates.find(item => item.id === input.templateId);
+  const catalog = templates ?? getCatalog(store ?? createStore(root)).templates;
+  const template = catalog.find(item => item.id === input.templateId);
   const release = template?.versions.find(item => item.version === input.version);
   const approved = (release?.strategies ?? []).filter(item => item.type === input.strategy &&
     (input.sha256 === undefined || item.sha256 === input.sha256)).map(item => item.sha256);
@@ -153,7 +158,8 @@ export async function importArtifact(root, input, templates, store) {
 
 // The cache is optional. Treat only an actual missing path as a miss; never
 // hide a symlink, permission error or corrupt release behind an online fetch.
-export async function materializeCachedArtifact(root, strategy, dir) {
+export async function materializeCachedArtifact(root, strategy, dir, {signal,reportProgress=()=>{}} = {}) {
+  signal?.throwIfAborted();
   const handles = [];
   let readingCache = true;
   try {
@@ -187,10 +193,12 @@ export async function materializeCachedArtifact(root, strategy, dir) {
     } else verify(stat,false);
     if (stat.size <= 0 || stat.size > maxSize) throw new Error('缓存制品超出大小范围');
     const destination = join(dir,name);
-    await copyChecked(source,destination,stat.size,[sha256]);
+    reportProgress({kind:'verify'});
+    await copyChecked(source,destination,stat.size,[sha256],signal);
     return destination;
   } catch (err) {
     if (readingCache && err.code === 'ENOENT') return null;
+    if (signal?.aborted) throw err;
     if (err.code==='VOLUME_UNAVAILABLE') throw err;
     throw Object.assign(new Error('私有制品缓存校验失败：' + err.message,{cause:err}),{code:'INVALID_ARTIFACT_CACHE'});
   } finally {

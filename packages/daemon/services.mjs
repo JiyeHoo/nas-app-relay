@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkAppRoute } from '../core/route-checker.mjs';
-import { listTemplates, supportsStrategy } from '../core/template-loader.mjs';
+import { supportsStrategy } from '../core/template-loader.mjs';
+import { findStoreUpdate, validStoreVersion } from '../core/app-update.mjs';
+import { getCatalog, refreshCatalog } from '../core/store-registry.mjs';
+import { readStoreMedia } from '../core/store-media.mjs';
 import { createSupervisor, desiredTrustedHosts } from '../core/runtime/process-supervisor.mjs';
 import { createInstaller } from '../core/installer.mjs';
 import { TaskRunner, streamTask } from '../core/task-runner.mjs';
@@ -47,12 +50,19 @@ export async function verifyPublished(store,app) {
 }
 
 function installOptions(body,template) {
-  const {version=template.defaultVersion, strategy, enabledChannels={lan:true,mobile:false},workspaceDir,dataRoot} = body;
+  const {strategy, enabledChannels={lan:true,mobile:false},workspaceDir,dataRoot} = body;
   if (!template.compatible) throw httpError(400,'UNSUPPORTED_TEMPLATE',template.compatibilityReason);
+  if (strategy !== undefined && !['npm','python-wheel','single-binary','auto'].includes(strategy))
+    throw httpError(400,'INVALID_STRATEGY','安装方式无效');
+  const supports = release => release?.strategies.some(item =>
+    supportsStrategy(item) && (!strategy || strategy === 'auto' || strategy === item.type));
+  const defaultRelease = template.versions.find(v=>v.version===template.defaultVersion);
+  const version = body.version === undefined
+    ? (supports(defaultRelease) ? template.defaultVersion : template.versions.find(supports)?.version ?? template.defaultVersion)
+    : body.version;
   const release = template.versions.find(v=>v.version===version);
   if (!release) throw httpError(400,'INVALID_VERSION','请选择模板已审核的版本');
-  if (strategy && !['npm','python-wheel','auto'].includes(strategy)) throw httpError(400,'INVALID_STRATEGY','安装方式无效');
-  if (!release.strategies.some(item => supportsStrategy(item) && (!strategy || strategy === 'auto' || strategy === item.type)))
+  if (!supports(release))
     throw httpError(400,'INVALID_STRATEGY','这个版本没有适合当前设备的安装方式');
   if (!enabledChannels || !['lan','mobile'].every(key=>typeof enabledChannels[key]==='boolean'))
     throw httpError(400,'INVALID_CHANNEL','请确认开放的渠道');
@@ -64,33 +74,49 @@ function installOptions(body,template) {
 }
 
 export function createServices(store, overrides={}) {
-  const catalog = overrides.listTemplates ?? listTemplates;
+  const catalogOptions = {listBuiltin:overrides.listTemplates,fetchImpl:overrides.fetchCatalog};
+  const readCatalog = () => getCatalog(store,catalogOptions);
+  const catalog = () => readCatalog().templates;
+  const catalogResponse = ({templates,added,updated,...metadata}) => ({
+    templates, store:metadata, ...(added !== undefined && {added,updated}),
+  });
+  function validateStoreUpgrade(app,{fromVersion,version}) {
+    if (!validStoreVersion(fromVersion) || !validStoreVersion(version))
+      throw httpError(400,'INVALID_VERSION','请选择有效的应用版本');
+    if (app?.currentVersion !== fromVersion)
+      throw httpError(409,'APP_VERSION_CHANGED','应用的当前版本已变更，请重新查看应用的更新信息');
+    const template = catalog().find(item=>item.id===app.templateId);
+    if (findStoreUpdate(app,template)?.version !== version)
+      throw httpError(409,'STORE_UPDATE_CHANGED','商店可用版本已变更，请重新查看应用的更新信息');
+  }
   const supervisor = overrides.supervisor || createSupervisor(store);
   const telemetry = createTelemetry(() => store.apps().filter(app=>app.managementMode==='managed').flatMap(app=>{
     const owner=supervisor.ownedProcess?.(app.id);
     return owner ? [{id:app.id,...owner}] : [];
   }));
-  const installer = overrides.installer || createInstaller(store,supervisor,{checkRoute:app=>verifyPublished(store,app)});
+  const installer = overrides.installer || createInstaller(store,supervisor,{
+    checkRoute:app=>verifyPublished(store,app),listTemplates:catalog,fetchArtifact:overrides.fetchArtifact,
+  });
   function atMigrationTarget(app,{dataRoot,volumeId}) {
     if (app?.managementMode !== 'managed') return false;
     const {workspaceStorage,workspaceDir}=app.runtime;
     if (volumeId==='system') return !workspaceStorage && dataRoot===store.paths.apps && workspaceDir===join(store.paths.apps,app.id,'workspace');
     return workspaceStorage?.volumeId===volumeId && workspaceStorage?.dataRoot===dataRoot;
   }
-  function migrate(id,options,stage) {
+  function migrate(id,options,stage,context) {
     const current=findApp(store,id);
     managed(current);
     if (current.createdAt!==options.instanceCreatedAt)
       throw httpError(409,'INSTANCE_CHANGED','原任务对应的应用实例已变更，请重新发起操作');
     if (current.runtime.workspaceDir!==options.sourceWorkspaceDir && !atMigrationTarget(current,options))
       throw httpError(409,'WORKSPACE_CHANGED','应用已切换到其他工作区，请重新选择目标目录');
-    const template=catalog().find(t=>t.id===current.templateId);
+    const template=current.storageTemplate ?? catalog().find(t=>t.id===current.templateId);
     if (!template) throw httpError(409,'UNKNOWN_TEMPLATE','找不到这个应用的模板');
-    return switchWorkspace(store,supervisor,template,current,options.dataRoot,options.confirmRestart,stage,options.volumeId);
+    return switchWorkspace(store,supervisor,template,current,options.dataRoot,options.confirmRestart,stage,options.volumeId,context);
   }
-  const runner = new TaskRunner(store,(operation,id,options,stage)=>operation==='migrate' ?
-    migrate(id,options,stage) : installer.execute(operation,id,options,stage),{
-    canResumeUninstall:(...args)=>installer.canResumeUninstall?.(...args),atMigrationTarget,
+  const runner = new TaskRunner(store,(operation,id,options,stage,context)=>operation==='migrate' ?
+    migrate(id,options,stage,context) : installer.execute(operation,id,options,stage,context),{
+    canResumeUninstall:(...args)=>installer.canResumeUninstall?.(...args),atMigrationTarget,validateStoreUpgrade,
   });
   const pendingProbes = new Map();
   function runtimeState(app) {
@@ -121,7 +147,7 @@ export function createServices(store, overrides={}) {
   // Roll back only the fields owned by this edit. Other applications may have
   // completed independent tasks while the affected processes were restarting.
   let configuring = false;
-  async function changeChannels(newConfig, appId, patch, confirm) {
+  async function changeChannels(newConfig, appId, patch, confirm, storeSettings) {
     const settings = !appId;
     const original = store.config();
     const candidates = settings ? store.apps() : [findApp(store,appId)];
@@ -168,6 +194,7 @@ export function createServices(store, overrides={}) {
           const report=await checkAppRoute(store,findApp(store,id));
           store.update(({apps})=>{ apps.find(a=>a.id===id).verification.lastRouteCheck=report; });
         }
+        if (storeSettings) store.update(({config})=>{ config.store = storeSettings; });
       } catch (error) {
         store.update(({config,apps})=>{
           if (settings) config.channels = oldChannels;
@@ -191,9 +218,10 @@ export function createServices(store, overrides={}) {
     const [,resource,id,action,extra]=pathname.split('/');
     if (extra !== undefined) throw httpError(404,'NOT_FOUND','找不到该接口');
     if (resource==='templates') {
-      const templates = catalog();
-      if (method==='GET' && !id) return ok({templates});
-      const template = templates.find(t=>t.id===id);
+      if (method==='GET' && !id) return ok(catalogResponse(readCatalog()));
+      if (method==='POST' && id==='refresh' && !action)
+        return ok(catalogResponse(await refreshCatalog(store,catalogOptions)));
+      const template = method==='POST' && action==='install' && catalog().find(t=>t.id===id);
       if (method==='POST' && action==='install' && template) {
         const appId = body.appId ?? id;
         if (!validId(appId) || appId === 'relay-system-config') throw httpError(400,'INVALID_APP_ID','应用 ID 须以小写字母开头，仅含字母、数字及短横线');
@@ -263,6 +291,8 @@ export function createServices(store, overrides={}) {
       }
       if (method==='POST' && ['upgrade','rollback'].includes(action)) {
         managed(app);
+        if (action==='upgrade' && body.fromVersion!==undefined)
+          return accepted(runner.run(action,id,{version:body.version,fromVersion:body.fromVersion}));
         const versions = action === 'rollback' ? app.previousVersions : catalog().find(t=>t.id===app.templateId)?.versions.map(v=>v.version);
         if ((action==='upgrade' || body.version !== undefined) && !versions?.includes(body.version)) throw httpError(400,'INVALID_VERSION','请选择可用版本');
         return accepted(runner.run(action,id,{version:body.version}));
@@ -300,11 +330,22 @@ export function createServices(store, overrides={}) {
   }
   return {
     runner, supervisor, telemetry, handle, listTemplates:catalog,
-    listApps:()=>Promise.all(store.apps().map(async app=>{
-      const state=await runtimeState(app);
-      return {...app,status:state.state,process:state};
-    })),
-    configure:(channels,confirm)=>changeChannels(channels,null,null,confirm),
+    storeMedia:(appId, sha256)=>readStoreMedia(store,appId,sha256,{fetchImpl:overrides.fetchStoreMedia}),
+    listApps() {
+      const apps=store.apps();
+      const templates=apps.some(app=>app.managementMode==='managed') ?
+        new Map(catalog().map(template=>[template.id,template])) : new Map();
+      return Promise.all(apps.map(async app=>{
+        const state=await runtimeState(app);
+        const storeUpdate=findStoreUpdate(app,templates.get(app.templateId));
+        return {...app,status:state.state,process:state,...(storeUpdate && {storeUpdate})};
+      }));
+    },
+    configure(channels,confirm,storeSettings) {
+      if (configuring) throw httpError(409,'CONFIG_BUSY','正在更新入口，请稍后再试');
+      if (channels) return changeChannels(channels,null,null,confirm,storeSettings);
+      store.update(({config})=>{ config.store = storeSettings; });
+    },
     route:(app,patch,confirm)=>changeChannels(store.config().channels,app.id,patch,confirm),
     async recover() {
       await recoverLegacyTakeover(store);

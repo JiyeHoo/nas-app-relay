@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process'
 import { createConnection } from 'node:net'
 import { createInterface } from 'node:readline'
-import { constants as F, openSync, closeSync, fstatSync, lstatSync, renameSync, writeSync, rmSync } from 'node:fs'
+import { accessSync, constants as F, openSync, closeSync, fstatSync, lstatSync, realpathSync, renameSync, writeSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { processIdentity, readPrivate, writePrivate } from '../atomic-fs.mjs'
@@ -9,8 +9,11 @@ import { validId, privateDirectory } from '../paths.mjs'
 import { redactSecret } from '../redact.mjs'
 import { validateTarget } from '../route-publisher.mjs'
 import { pinRuntimeWorkspace } from '../granted-workspace.mjs'
+import { safeRequestPath } from '../security.mjs'
+import { renderTokens, validBinaryPath, validateGenericRuntime } from '../template-schema.mjs'
 
 export function desiredTrustedHosts(app, config) {
+  if (app.runtime?.wrapper === 'generic-process') return []
   const hosts = new Set()
   for (const name of ['lan', 'mobile']) {
     if (!app.routing.enabledChannels[name]) continue
@@ -21,7 +24,15 @@ export function desiredTrustedHosts(app, config) {
   return [...hosts].sort()
 }
 
-export function releaseCommand(releaseDir, strategy) {
+export function releaseCommand(releaseDir, strategy, binary) {
+  if (strategy === 'single-binary') {
+    if (!validBinaryPath(binary)) throw new Error('二进制文件相对路径无效')
+    const root = realpathSync(releaseDir), command = join(root, binary)
+    const entry = lstatSync(command, { throwIfNoEntry: false })
+    if (!entry?.isFile() || realpathSync(command) !== command) throw new Error('指定二进制文件不在受管版本目录内')
+    accessSync(command, F.X_OK)
+    return { command, args: [] }
+  }
   if (strategy === 'python-wheel') {
     // Venv console scripts include the absolute staging path in their shebang.
     // The relocated venv's own Python executes the wrapper after atomic rename.
@@ -29,6 +40,33 @@ export function releaseCommand(releaseDir, strategy) {
   }
   if (strategy !== 'npm') throw new Error('未知安装策略')
   return { command: join(releaseDir, 'node_modules/.bin/dsh'), args: [] }
+}
+
+function substitutions(app, workspaceDir = app.runtime.workspaceDir) {
+  return { BIND_HOST: '127.0.0.1', PORT: String(app.runtime.port), HOME_DIR: app.runtime.homeDir,
+    WORKSPACE_DIR: workspaceDir, MOUNT_PATH: app.routing.mountPath.replace(/\/$/, ''), APP_ID: app.id }
+}
+
+// A generic probe never follows an application-provided redirect or changes origin.
+export function resolveGenericReadiness(app) {
+  validateGenericRuntime(app.runtime)
+  const { path: pattern, expectedStatuses, timeoutMs } = app.runtime.readiness
+  const path = renderTokens(pattern, substitutions(app))
+  if (!safeRequestPath(path) || path.includes('?')) throw new Error('通用应用就绪路径无效')
+  return { path, expectedStatuses, timeoutMs }
+}
+
+function runtimeEnvironment() {
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(?:PATH|LANG|TZ|TMPDIR|LC_[A-Z_]+)$/.test(name)))
+}
+
+function isListening(port) {
+  return new Promise(resolve => {
+    const socket = createConnection({ host: '127.0.0.1', port })
+    socket.once('error', () => resolve(false))
+    socket.once('connect', () => { socket.destroy(); resolve(true) })
+    socket.setTimeout(500, () => { socket.destroy(); resolve(true) })
+  })
 }
 
 function appendLog(path, line, maxLogBytes) {
@@ -107,27 +145,44 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
   function begin(app, previous, restoredAttempts = 0) {
     if (closing || app.managementMode !== 'managed') throw new Error('当前状态不允许托管此应用')
     validateTarget(app.runtime.bindHost, app.runtime.port)
+    const wrapper = app.runtime.wrapper ?? 'dsh-launcher'
+    if (!['dsh-launcher', 'generic-process'].includes(wrapper)) throw new Error('未知进程启动器')
+    const generic = wrapper === 'generic-process'
+    if (generic !== (app.installStrategy === 'single-binary')) throw new Error('进程启动器与安装方式不匹配')
     const dir = directory(app.id)
     privateDirectory(dir)
     const run = privateDirectory(join(dir, 'run'))
     const logPath = join(privateDirectory(join(dir, 'logs')), 'runtime.log')
-    const tokenFile = join(run, 'dsh-launch.token')
-    if (app.runtime.launchTokenFile !== tokenFile) throw new Error('托管启动令牌路径无效')
-    rmSync(tokenFile, { force: true })
+    const tokenFile = generic ? null : join(run, 'dsh-launch.token')
+    if (tokenFile) {
+      if (app.runtime.launchTokenFile !== tokenFile) throw new Error('托管启动令牌路径无效')
+      rmSync(tokenFile, { force: true })
+    }
     const hosts = desiredTrustedHosts(app, store.config())
-    const listener = 'http://127.0.0.1:' + app.runtime.port + '/'
-    const launch = releaseCommand(join(dir, 'current'), app.installStrategy)
-    launch.args.push('--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', String(app.runtime.port),
-      '--public-url', listener, ...hosts.flatMap(host => ['--trusted-host', host]))
-    const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    const probe = generic ? resolveGenericReadiness(app) : { path: '/', expectedStatuses: [401], timeoutMs: readyTimeout }
+    const listener = 'http://127.0.0.1:' + app.runtime.port + probe.path
+    const launch = releaseCommand(join(dir, 'current'), app.installStrategy, app.runtime.binary)
+    const environment = generic ? runtimeEnvironment() : Object.fromEntries(Object.entries(process.env).filter(([name]) =>
       !name.startsWith('OPENCLAW_') && !name.startsWith('NAS_RELAY_')))
     const pinned = pinRuntimeWorkspace(store,app)
     let child
     try {
-      const cwd = pinned && process.platform==='linux' ? '/proc/'+process.pid+'/fd/'+pinned.fd : app.runtime.workspaceDir
+      const pinnedOnLinux = pinned && process.platform === 'linux'
+      const cwd = pinnedOnLinux ? '/proc/' + process.pid + '/fd/' + pinned.fd : app.runtime.workspaceDir
+      if (generic) {
+        // The launcher inherits the pinned cwd. Resolve it from the child so a
+        // mount change cannot redirect an absolute workspace argument.
+        const values = substitutions(app, pinnedOnLinux ? '/proc/self/cwd' : app.runtime.workspaceDir)
+        launch.args = app.runtime.argsTemplate.map(arg => renderTokens(arg, values))
+        launch.env = { ...environment, HOME: app.runtime.homeDir, ...Object.fromEntries(Object.entries(app.runtime.envTemplate ?? {})
+          .map(([name, value]) => [name, renderTokens(value, values)])) }
+      } else {
+        launch.args.push('--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', String(app.runtime.port),
+          '--public-url', listener, ...hosts.flatMap(host => ['--trusted-host', host]))
+      }
       child = fork(new URL('./dsh-launcher.mjs', import.meta.url), [], {
         execArgv: [], detached: true, cwd,
-        env: { ...environment, DSH_HOME: app.runtime.homeDir }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+        env: generic ? environment : { ...environment, DSH_HOME: app.runtime.homeDir }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
       })
     } finally { pinned?.close() }
     const r = { state: 'starting', startedAt: new Date().toISOString(), hosts, child, intentional: false,
@@ -141,7 +196,7 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
       r.child = null
       if (records.get(app.id) !== r) { resolve(); return }
       rmSync(join(run, 'app.pid'), { force: true })
-      rmSync(tokenFile, { force: true })
+      if (tokenFile) rmSync(tokenFile, { force: true })
       r.state = r.intentional ? 'stopped' : 'crashed'
       if (!r.intentional) r.lastError = launchFailure ?? `进程退出 (${signal ?? code})`
       resolve()
@@ -170,7 +225,7 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
       createInterface({ input: stream, crlfDelay: Infinity }).on('line', line => {
         try {
           const clean = line.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-          const announced = /^\s*dsh web:\s+(\S+)/.exec(clean)?.[1]
+          const announced = tokenFile && /^\s*dsh web:\s+(\S+)/.exec(clean)?.[1]
           if (announced) {
             const url = new URL(announced), token = url.searchParams.get('token')
             if (url.origin + url.pathname !== listener || !/^[A-Za-z0-9_-]{43}$/.test(token ?? '')) throw new Error('DSH 登录凭据格式或来源无效')
@@ -187,13 +242,13 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
     if (child.pid) writePrivate(join(run, 'app.pid'), child.pid + '\n')
     if (child.connected) child.send(launch, err => { if (err) launchFailure = '启动进程通信失败' })
     r.pending = (async () => {
-      const deadline = Date.now() + readyTimeout
+      const deadline = Date.now() + probe.timeoutMs
       while (Date.now() < deadline && r.child && !r.intentional && !launchFailure) {
-        if (tokenWritten) {
+        if (generic || tokenWritten) {
           try {
-            const response = await fetch(listener, { signal: AbortSignal.timeout(750), redirect: 'manual' })
+            const response = await fetch(listener, { signal: AbortSignal.timeout(Math.min(750, Math.max(1, deadline - Date.now()))), redirect: 'manual' })
             await response.body?.cancel()
-            if (response.status === 401 && r.child && !r.intentional) {
+            if (probe.expectedStatuses.includes(response.status) && r.child && !r.intentional) {
               r.state = 'running'
               ready = true
               return status(app.id)
@@ -202,7 +257,7 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
         }
         await delay(70)
       }
-      const message = launchFailure || r.lastError || 'DSH 未在规定时间内通过启动令牌和 HTTP 401 检查'
+      const message = launchFailure || r.lastError || (generic ? '应用未在规定时间内通过 HTTP 就绪检查' : 'DSH 未在规定时间内通过启动令牌和 HTTP 401 检查')
       if (!r.intentional) { launchFailure = message; r.lastError = message }
       await terminate(r)
       throw new Error(message)
@@ -215,24 +270,27 @@ export function createSupervisor(store, { readyTimeout = 20000, retryDelays = [1
     if (existing?.state === 'running') return Promise.resolve(status(app.id))
     if (existing?.child) throw new Error('应用正在停止，请重试')
     if (existing) { existing.intentional = true; clearTimeout(existing.timer) }
-    if (lstatSync(join(directory(app.id), 'run/app.pid'), { throwIfNoEntry: false })) {
+    const stalePid = lstatSync(join(directory(app.id), 'run/app.pid'), { throwIfNoEntry: false })
+    if (stalePid || app.runtime.wrapper === 'generic-process') {
       // A freshly restarted daemon can beat the old IPC guard's shutdown.
       // Wait for its listener; a PID read from disk is never a signal target.
       const waiting = { state: 'starting', intentional: false, restartCount: restoredAttempts }
       records.set(app.id, waiting)
       waiting.pending = (async () => {
-        const deadline = Date.now() + 5500
-        while (Date.now() < deadline && !waiting.intentional && !closing) {
-          const inUse = await new Promise(resolve => {
-            const socket = createConnection({ host: '127.0.0.1', port: app.runtime.port })
-            socket.once('error', () => resolve(false))
-            socket.once('connect', () => { socket.destroy(); resolve(true) })
-          })
-          if (!inUse && !waiting.intentional && !closing) return begin(app, undefined, restoredAttempts)
-          await delay(100)
+        try {
+          const deadline = Date.now() + 5500
+          while (Date.now() < deadline && !waiting.intentional && !closing) {
+            const inUse = await isListening(app.runtime.port)
+            if (!inUse && !waiting.intentional && !closing) return begin(app, undefined, restoredAttempts)
+            if (!stalePid) break
+            await delay(100)
+          }
+          throw new Error(stalePid ? '此前记录的运行端口仍被占用或恢复已取消' : '应用运行端口已被占用或启动已取消')
+        } catch (err) {
+          waiting.state = waiting.intentional ? 'stopped' : 'crashed'
+          waiting.lastError = waiting.intentional ? null : redactSecret(err.message)
+          throw err
         }
-        waiting.state = waiting.intentional ? 'stopped' : 'crashed'
-        throw new Error('此前记录的运行端口仍被占用或恢复已取消')
       })()
       return waiting.pending
     }

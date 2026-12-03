@@ -1,6 +1,6 @@
 import { formatBytes } from './storage.js'
 export { formatBytes }
-export { icon, appIcon, installedIconName } from './icons.js'
+export { icon, appIcon, installedIconName, storeIconName } from './icons.js'
 
 const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => escapes[ch])
@@ -14,12 +14,20 @@ export const styleFor = value => ['running', 'pass', 'succeeded', 'done', 'ready
 export const diagnostics = steps => `<div class="diag-list">${(steps ?? []).map(step => `<div class="diag-item"><div><b>${esc(step.label)}</b><small>${esc(step.detail)}</small></div>${pill(label(step.status), styleFor(step.status))}</div>`).join('')}</div>`
 export const mountOf = app => (app.routing.mountPath || '').replace(/\/$/, '') + '/'
 export function channelForOrigin(config, origin) {
-  return ['lan', 'mobile'].find(channel => config.channels[channel].origin === origin)
+  if (!origin) return undefined
+  return ['lan', 'mobile'].find(channel => config?.channels?.[channel]?.origin === origin)
 }
 export function address(app, env, channel) {
   const url = new URL(env.channels[channel].origin)
   if (!['http:', 'https:'].includes(url.protocol) || url.origin !== env.channels[channel].origin) throw new Error('入口 Origin 无效')
   return url.origin + mountOf(app)
+}
+export function appOpenAddress(app, config, channel) {
+  const path = app?.routing?.mountPath
+  if (app?.status !== 'running' || !['lan', 'mobile'].includes(channel) || app.routing?.enabledChannels?.[channel] !== true ||
+      typeof path !== 'string' || path !== path.trim() || !/^\/openclaw\/(?:apps\/[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?|dsh)\/?$/.test(path)) return null
+  try { return address(app, config, channel) }
+  catch { return null }
 }
 export const dateLabel = date => date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleString('zh-CN', {hour12:false}) : ''
 

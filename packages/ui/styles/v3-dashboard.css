@@ -142,6 +142,13 @@
   font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s;
 }
 .cat.active { background: var(--btn-dark); color: var(--btn-dark-text); border-color: transparent; }
+.store-sync { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.store-sync small { color: var(--text-muted); font-size: 12px; }
+.store-spinner {
+  width: 13px; height: 13px; flex: none; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: store-spin .7s linear infinite;
+}
+@keyframes store-spin { to { transform: rotate(360deg); } }
 
 .store-mini-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
@@ -154,6 +161,11 @@
   transition: transform .18s, box-shadow .18s, border-color .18s;
 }
 .store-mini-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--brand); }
+.store-mini-installed { cursor: default; }
+.store-card-details {
+  display: flex; flex: 1; flex-direction: column; gap: 12px; width: 100%; padding: 0;
+  border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
 .store-mini-top { display: flex; align-items: center; gap: 13px; }
 .store-mini-top h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
 .store-mini-top small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
@@ -165,7 +177,13 @@
   cursor: pointer; transition: all .15s;
 }
 .get-pill:hover { background: var(--brand); color: #fff; }
+.store-mini-installed .get-pill { text-decoration: none; line-height: 1.4; }
 .get-pill.soon { background: var(--bg-chip); color: var(--text-muted); }
+.store-card-status { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.store-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; flex: none; max-width: 100%; }
+.store-card-actions .get-pill { display: inline-flex; align-items: center; height: 32px; padding: 5px 10px; white-space: nowrap; }
+.store-card-actions .store-update-cta { background: var(--btn-dark); color: var(--btn-dark-text); }
+.store-card-actions .store-update-cta:hover { background: var(--brand); color: #fff; }
 
 .flow-card {
   background: var(--bg-surface); border: 1px solid var(--border-subtle);
@@ -243,6 +261,8 @@
 @keyframes spin-activity { to { transform: rotate(360deg); } }
 .app-emblem { position: relative; overflow: hidden; }
 .app-emblem:not(.dsh)::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 1px 1px rgba(255,255,255,.35); background: linear-gradient(160deg,rgba(255,255,255,.12),transparent 60%); }
+.app-emblem > .store-media-icon { position: absolute; inset: 0; opacity: 0; z-index: 1; background: var(--bg-subtle); }
+.app-emblem > .store-media-icon.store-media-loaded { opacity: 1; }
 .app-emblem.music { background: linear-gradient(135deg,#ec4899,#e11d48); }
 .app-emblem.photos { background: linear-gradient(135deg,#10b981,#0284c7); }
 .app-emblem.lg { width: 68px; height: 68px; border-radius: 20px; }
@@ -280,6 +300,7 @@ button.metric-card { cursor: pointer; }
 .store-mini-top strong { font-size: 15.5px; line-height: 1.3; }
 .store-mini-card:focus-visible .get-pill { box-shadow: 0 0 0 2px var(--border-focus); }
 .store-mini-foot small.available { color: var(--ok-text); }
+.store-mini-foot small.store-update-status { color: var(--brand-text); font-weight: 700; }
 .store-banner > div { position: relative; }
 .flow-card + .flow-card { margin-top: 16px; }
 .flow-head h2 { margin: 0; font-size: 16.5px; overflow-wrap: anywhere; }

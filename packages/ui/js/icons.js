@@ -1,3 +1,5 @@
+import { storeMediaSrc } from './store-media.js'
+
 const globe = '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>'
 const graph = '<path d="M2 12h4l3-8 6 16 3-8h4"/>'
 const paths = {
@@ -56,13 +58,15 @@ export function installedIconName(app, template) {
   return app.icon || template?.icon || 'custom'
 }
 
-export function appIcon(name, size = 52) {
+export function appIcon(name, size = 52, template) {
   const key = appIconNames.includes(name) ? name : 'custom'
   const scale = size <= 32 ? ' mini' : size < 42 ? ' compact' : size === 42 ? ' sm' : size < 52 ? ' medium' : size >= 64 ? ' lg' : ''
   const image = Object.hasOwn(appIconImages, key) ? appIconImages[key] : null
+  const xrayMark = '<img class="xray-light" src="./assets/xray/logo-light.svg" width="1000" height="1000" alt=""><img class="xray-dark" src="./assets/xray/logo-dark.svg" width="1000" height="1000" alt="">'
   const mark = image
     ? `<img src="${image.path}" width="${image.size}" height="${image.size}" alt="">`
     : icon(key)
-  const xrayMark = '<img class="xray-light" src="./assets/xray/logo-light.svg" width="1000" height="1000" alt=""><img class="xray-dark" src="./assets/xray/logo-dark.svg" width="1000" height="1000" alt="">'
-  return `<span class="app-emblem ${key}${scale}" aria-hidden="true">${key === 'xray' ? xrayMark : mark}</span>`
+  const media = storeMediaSrc(template?.media?.icon, template?.id)
+  const storeImage = media ? `<img class="store-media-icon" data-store-media="icon" src="${media}" alt="" loading="lazy" decoding="async">` : ''
+  return `<span class="app-emblem ${key}${scale}" aria-hidden="true">${key === 'xray' ? xrayMark : mark}${storeImage}</span>`
 }

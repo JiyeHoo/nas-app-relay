@@ -1,4 +1,5 @@
 import { esc } from './components.js'
+import { storeMediaSrc } from './store-media.js'
 
 const lines = '<path class="mini-rule" d="M16 29h69m-69 8h95m-95 8h74"/>'
 const folders = '<g fill="currentColor" opacity=".7"><path d="M12 26h13l4 4h19v20H12z"/><path d="M57 26h13l4 4h19v20H57z"/><path d="M101 26h13l4 4h19v20h-36z"/></g><g class="mini-text"><text x="13" y="61">文档</text><text x="58" y="61">照片</text><text x="102" y="61">音乐</text></g>'
@@ -19,14 +20,31 @@ const plannedShots = {
   filebrowser:[['文件夹与资料','folders'],['在线文档预览','document']], memos:[['笔记时间线','notes'],['标签与图片附件','tags']],
   navidrome:[['专辑与歌单','albums'],['音乐播放器','player']], photos:[['照片时间轴','timeline'],['大图浏览','photo']],
 }
+function legacyFrame(shot, attributes = '') {
+  if (!shot) return ''
+  let visual
+  if (Object.hasOwn(art,shot.preset)) visual = '<svg class="shot-art" viewBox="0 0 148 76" aria-hidden="true">'+art[shot.preset]+'</svg>'
+  else if (/^assets\/previews\/[a-zA-Z0-9_-]+\.(?:svg|webp)$/.test(shot.src || '')) visual='<img src="./'+esc(shot.src)+'" alt="">'
+  else return ''
+  return `<figure class="shot-frame"${attributes}><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>${visual}<figcaption>${esc(shot.title)}</figcaption></figure>`
+}
+
 export function gallery(template,preview) {
   const shots = preview ? (plannedShots[template.id] || []).map(([title,preset])=>({title,preset})) : template.screenshots || []
-  const frames = shots.map(shot=>{
-    let visual
-    if (Object.hasOwn(art,shot.preset)) visual = '<svg class="shot-art" viewBox="0 0 148 76" aria-hidden="true">'+art[shot.preset]+'</svg>'
-    else if (/^assets\/previews\/[a-zA-Z0-9_-]+\.(?:svg|webp)$/.test(shot.src || '')) visual='<img src="./'+esc(shot.src)+'" alt="">'
-    else return ''
-    return '<figure class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>'+visual+'<figcaption>'+esc(shot.title)+'</figcaption></figure>'
-  }).join('')
+  const media = template.media?.screenshots
+  const remote = !preview && Array.isArray(media) ? media.slice(0,8).flatMap((shot,index)=>{
+    const source = storeMediaSrc(shot?.src, template.id)
+    if (!source) return []
+    const title = esc((typeof shot.title === 'string' && shot.title.trim()) || '应用截图')
+    return `<div class="store-screenshot"><figure class="shot-frame">
+      <img class="store-shot-image" data-store-media="screenshot" src="${source}" alt="${title}" loading="lazy" decoding="async">
+      <div class="shot-unavailable" data-store-media-placeholder hidden>截图暂不可用</div><figcaption>${title}</figcaption>
+    </figure>${legacyFrame(shots[index], ' data-store-media-fallback hidden')}</div>`
+  }) : []
+  if (remote.length) {
+    const carousel = remote.length > 1
+    return `<section class="store-gallery"><h4>应用界面预览</h4><div class="shot-gallery store-screenshots${carousel?' scrollable':''}"${carousel?' tabindex="0" role="group" aria-label="应用截图，可横向滚动"':''}>${remote.join('')}</div></section>`
+  }
+  const frames = shots.map(shot=>legacyFrame(shot)).join('')
   return frames ? '<section class="store-gallery"><h4>应用界面预览</h4><div class="shot-gallery">'+frames+'</div></section>' : ''
 }

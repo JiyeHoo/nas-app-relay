@@ -41,19 +41,25 @@
   .drawer .drawer-foot { flex-wrap: wrap }
 }
 
-/* Store details and operation progress share the centered dialog layout. */
-#drawer:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) {
+/* Store details, update confirmation and operation progress share the centered dialog layout. */
+#drawer:is([data-type="install"],[data-type="preview"],[data-type="store-upgrade"],[data-type="tasks"]) {
   position: fixed; inset: 50% auto auto 50%; width: min(620px, calc(100% - 32px)); max-height: min(88dvh, 840px);
   border: 1px solid var(--border-subtle); border-radius: 22px; overflow: hidden;
   transform: translate(-50%, calc(-50% + 12px)) scale(.98); opacity: 0; transition: opacity .2s, transform .2s;
 }
-#drawer.open:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) { transform: translate(-50%,-50%); opacity: 1 }
+#drawer.open:is([data-type="install"],[data-type="preview"],[data-type="store-upgrade"],[data-type="tasks"]) { transform: translate(-50%,-50%); opacity: 1 }
 .store-detail-head, .manage-card, .version-top, .version-back, .storage-picker-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .store-detail-head { justify-content: flex-start }
 .store-detail-head h4 { font-size: 19px }
-.store-detail-head p, .manage-card p, .drawer .version-back, .progress-history small { color: var(--text-muted); font-size: 12.5px }
+.store-detail-head p, .manage-card p, .drawer .version-back { color: var(--text-muted); font-size: 12.5px }
+.store-instance-row { flex-wrap: wrap; }
+.store-instance-row > div:first-child { flex: 1 1 12em; overflow-wrap: anywhere; }
+.drawer-body .store-instance-row .btn-group { margin-left: auto; }
+.store-upgrade-versions { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; }
+.store-upgrade-versions > span { color: var(--text-muted); }
+.store-upgrade-versions .kv-box { overflow-wrap: anywhere; }
 .store-gallery > h4 { margin-bottom: 7px }
 .shot-gallery, .store-channels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
 .shot-frame { margin: 0; min-width: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-subtle); color: var(--brand-text) }
@@ -61,6 +67,16 @@
 .shot-bar i { width: 6px; height: 6px; background: var(--border-strong); border-radius: 50% }
 .shot-frame img, .shot-art { display: block; width: 100%; height: 94px; object-fit: contain }
 .shot-frame figcaption { color: var(--text-secondary); text-align: center; font-size: 12px; font-weight: 600 }
+.store-screenshots { grid-template-columns: minmax(0,1fr) }
+.store-screenshots.scrollable {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 89%;
+  overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 5px
+}
+.store-screenshot { min-width: 0; scroll-snap-align: start }
+.store-screenshot .shot-frame [hidden], .store-screenshot > [hidden] { display: none }
+.store-screenshot .shot-frame .store-shot-image, .shot-unavailable { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px }
+.shot-unavailable:not([hidden]) { display: grid; place-items: center; background: var(--bg-surface); color: var(--text-muted); font-size: 12px }
+.store-screenshot figcaption { margin-top: 6px; overflow-wrap: anywhere }
 .mini-brand { fill: var(--brand-soft) }
 .mini-panel { fill: var(--bg-surface); stroke: var(--border-subtle) }
 .mini-rule { fill: none; stroke: var(--text-muted); stroke-width: 2; opacity: .52 }
@@ -77,41 +93,58 @@
 .manage-card.version-card { display: grid }
 .version-back { border-top: 1px dashed var(--border-subtle); padding-top: 8px }
 .drawer .terminal-log { padding: 12px; border-radius: 10px; color: #cde8df; background: var(--bg-terminal); font-size: 12px; line-height: 1.5 }
-.progress-focus { --progress-color: var(--brand); display: grid; gap: 14px }
-.progress-focus.done { --progress-color: var(--ok) }
-.progress-focus.fail { --progress-color: var(--err) }
-.progress-hero { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 20px 16px; border-radius: 16px; background: var(--bg-subtle) }
-.progress-hero h4 { font-size: 16px }
-.progress-hero p, .task-pipeline span { color: var(--text-muted); font-size: 12px }
-.progress-orb { position: relative; width: 88px; height: 88px; display: grid; place-items: center; color: var(--progress-color) }
-.progress-orb svg { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg) }
-.progress-orb circle { fill: none; stroke: var(--border-subtle); stroke-width: 5 }
-.progress-orb circle + circle { stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray .4s }
-.progress-orb strong { color: var(--text-primary); font-size: 20px; font-variant-numeric: tabular-nums }
-.progress-focus.live .progress-orb i { position: absolute; inset: 6px; border: 2px solid currentColor; border-radius: 50%; animation: task-radar 1.8s ease-out infinite }
-.task-track { width: min(320px,90%); height: 6px; margin-top: 6px; border-radius: 99px; overflow: hidden; background: var(--border-subtle) }
-.task-track span { display: block; height: 100%; background: var(--progress-color); border-radius: inherit; transition: width .45s }
-.progress-focus.live .task-track { position: relative }
-.progress-focus.live .task-track::after { content: ''; position: absolute; inset: 0; width: 28%; background: linear-gradient(90deg,transparent,var(--brand),transparent); opacity: .28; animation: task-shimmer 1.8s linear infinite }
-.task-pipeline { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin: 0; padding: 0; list-style: none }
-.task-pipeline li { display: grid; justify-items: center; gap: 4px; padding: 9px 3px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 12px; color: var(--text-muted) }
-.task-pipeline .succeeded { color: var(--ok-text); background: var(--ok-bg) }
-.task-pipeline .running { color: var(--brand-text); border-color: var(--brand); background: var(--brand-soft-bg) }
-.task-pipeline .failed, .progress-focus.fail .task-message, .task-aid { color: var(--err-text); background: var(--err-bg) }
-.task-message, .task-aid { padding: 9px 12px; border-radius: 8px }
-.task-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
-.progress-history { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border-subtle) }
-.progress-history small { display: block }
-@keyframes task-radar { from {transform:scale(.92);opacity:.55} to {transform:scale(1.32);opacity:0} }
+.progress-focus { display: grid; gap: 12px }
+.task-result { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-subtle) }
+.task-result-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px }
+.task-result-header h4 { font-size: 20px; line-height: 1.3 }
+.task-result-header p { margin-top: 3px; color: var(--text-secondary); font-size: 13px }
+.progress-focus.done .task-result { background: var(--ok-bg) }
+.progress-focus.done .task-result-header h4 { color: var(--ok-text) }
+.progress-focus.fail .task-result { background: var(--err-bg) }
+.progress-focus.fail .task-result-header h4, .task-result-cause { color: var(--err-text) }
+.task-result-cause { font-size: 13px; line-height: 1.55 }
+.task-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.task-live-progress { display: grid; gap: 6px }
+.task-live-stage { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 8px }
+.task-live-stage b { font-size: 13px }
+.task-live-progress p, .task-live-stage small { font-size: 12px; color: var(--text-muted) }
+.task-live-stage strong, .task-download-meta { font-variant-numeric: tabular-nums }
+.task-download-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: var(--text-secondary) }
+.task-download-speed { margin-left: auto; white-space: nowrap }
+.task-download-meta strong { color: var(--brand-text); }
+.task-cancelling { font-size: 13px; color: var(--text-secondary); }
+.task-track { position: relative; height: 5px; border-radius: 99px; overflow: hidden; background: var(--border-subtle) }
+.task-track span { display: block; height: 100%; background: var(--brand); border-radius: inherit; transition: width .4s }
+.task-track.indeterminate::after { content: ''; position: absolute; inset: 0; width: 28%; background: var(--brand); border-radius: inherit; animation: task-shimmer 1.8s linear infinite }
+.task-pipeline, .task-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none }
+.task-pipeline li { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 13px }
+.task-pipeline p, .task-pipeline small, .task-detail-guidance { font-size: 12px; color: var(--text-muted) }
+.task-pipeline small { flex: none; white-space: nowrap }
+.task-pipeline .succeeded small { color: var(--ok-text) }
+.task-pipeline .running { border-color: var(--brand); background: var(--brand-soft-bg) }
+.task-pipeline .running small { color: var(--brand-text) }
+.task-pipeline .failed { background: var(--err-bg) }
+.task-pipeline .failed small { color: var(--err-text) }
+.task-detail-message { white-space: pre-line }
+.task-log h5 { margin: 0 0 5px; font-size: 12px; color: var(--text-secondary) }
+.task-log .terminal-log { margin: 0 }
+.task-history-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 8px 10px; text-align: left; font: inherit; color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-surface); cursor: pointer }
+.task-history-row:hover { background: var(--bg-hover) }
+.task-history-row b, .task-history-row time { display: block; font-size: 12px }
+.task-history-row time, .task-history-row svg, .task-history-status { color: var(--text-muted) }
+.task-history-status { white-space: nowrap; font-size: 12px }
+.task-history-status.live { color: var(--brand-text) }
+.task-history-status.done { color: var(--ok-text) }
+.task-history-status.fail { color: var(--err-text) }
 @keyframes task-shimmer { from {transform:translateX(-100%)} to {transform:translateX(480%)} }
 @media(max-width:480px) {
   #drawer:is([data-type="install"],[data-type="preview"],[data-type="tasks"]) { width: calc(100% - 16px); max-height: 92dvh; border-radius: 16px }
   .shot-art,.shot-frame img { height: 72px }
-  .task-pipeline { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .task-result { padding: 13px }
   .drawer .store-channels { grid-template-columns: 1fr }
   .manage-card { padding: 12px }
 }
 @media(prefers-reduced-motion:reduce) {
-  .progress-focus.live .progress-orb i, .progress-focus.live .task-track::after { animation: none }
-  .task-track span,.progress-orb circle,#drawer { transition: none }
+  .task-track.indeterminate::after { left: 36%; animation: none }
+  .task-track span,#drawer { transition: none }
 }

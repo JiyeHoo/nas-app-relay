@@ -14,6 +14,7 @@ import {dataSelection,openWorkspace,prepareWorkspace,purgeWorkspace,removePrivat
 import {grantWorkspace,enrollExistingGrants,pinRuntimeWorkspace} from '../packages/core/granted-workspace.mjs'
 import {importArtifact,materializeCachedArtifact} from '../packages/core/artifact-cache.mjs'
 import {writeJson} from '../packages/core/atomic-fs.mjs'
+import {switchWorkspace} from '../packages/core/workspace-copy.mjs'
 
 function env(t,key,value) {
   const before=process.env[key]; process.env[key]=value
@@ -242,12 +243,27 @@ test('后台迁移可离开页面、从原实例重试，保留停止状态和�
     routing:{slug:'dsh',mountPath:'/openclaw/apps/dsh',authMode:'dsh-token-exchange',stripPrefix:true,websocketPaths:[],enabledChannels:{lan:true,mobile:false}}}
   store.update(({apps})=>apps.push(app))
   writeFileSync(join(source.workspaceDir,'photo'),'original data')
-  symlinkSync(appDir,join(source.workspaceDir,'link'))
   let starts=0,stops=0,release
   const gate=new Promise(resolve=>{release=resolve})
   const supervisor={async stop(){stops++},async start(){starts++;await gate},close(){}}
   const services=createServices(store,{installer:{},supervisor,listTemplates:()=>[template]})
   t.after(()=>{release();return services.close()})
+  const controller=new AbortController(), reason=new Error('取消迁移')
+  let staged=false, committed=false
+  const context={signal:controller.signal,beginCommit(){committed=true}}
+  await assert.rejects(switchWorkspace(store,supervisor,template,app,hdd,false,phase=>{
+    if (phase==='copy') setImmediate(()=>{
+      staged=readdirSync(hdd).some(name=>name.startsWith('.nas-workspace-'))
+      controller.abort(reason)
+    })
+  },undefined,context),error=>error===reason)
+  assert.equal(staged,true)
+  assert.equal(committed,false)
+  assert.ok(!readdirSync(hdd).some(name=>name.startsWith('.nas-workspace-')))
+  assert.ok(!readdirSync(appDir).some(name=>name.startsWith('.copy-')))
+  assert.equal(store.apps()[0].runtime.workspaceDir,source.workspaceDir)
+  assert.equal(readFileSync(join(source.workspaceDir,'photo'),'utf8'),'original data')
+  symlinkSync(appDir,join(source.workspaceDir,'link'))
   const api=await httpFixture(t,store,services)
   const move=(dataRoot,confirmRestart=false)=>api('/apps/dsh/storage','PATCH',{dataRoot,confirmRestart,background:true})
   const first=await move(hdd)

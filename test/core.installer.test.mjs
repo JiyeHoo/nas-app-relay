@@ -82,11 +82,41 @@ test('two named instances reserve different ports and recover interrupted public
   assert.notEqual(first.runtime.port, other.runtime.port)
   const dir = join(root, 'apps/first')
   await installer.execute('upgrade', 'first', { version: v2 })
-  writeJson(join(dir, '.relay-operation.json'), { operation: 'upgrade', version: v2, old: first })
+  writeJson(join(dir, '.relay-operation.json'), { operation: 'upgrade', version: v2, old: first, releaseExisted: false })
   installer.recover()
   assert.equal(store.apps().find(a => a.id === 'first').currentVersion, v1)
   assert.equal(readlinkSync(join(dir, 'current')), 'releases/' + v1)
+  assert.equal(existsSync(join(dir, 'releases', v2)), false)
   assert.equal(store.apps().find(a => a.id === 'other').currentVersion, v1)
+})
+
+test('cancelling before the version switch removes only the newly staged release', async t => {
+  const { root, store, sup, installer } = await setup(t)
+  const dir = join(root, 'apps/dsh')
+  await installer.execute('install', 'dsh')
+  const work = join(dir, 'workspace/note')
+  writeFileSync(work, 'keep')
+
+  async function cancelBeforeSwitch() {
+    const controller = new AbortController()
+    const pid = sup.status('dsh').pid
+    await assert.rejects(installer.execute('upgrade', 'dsh', { version: v2 }, name => {
+      if (name === 'start') controller.abort()
+    }, { signal: controller.signal, beginCommit() { assert.fail('cancelled upgrade began commit') } }), { name: 'AbortError' })
+    assert.equal(readlinkSync(join(dir, 'current')), 'releases/' + v1)
+    assert.equal(store.apps()[0].currentVersion, v1)
+    assert.equal(sup.status('dsh').state, 'running')
+    assert.equal(sup.status('dsh').pid, pid)
+    assert.equal(readFileSync(work, 'utf8'), 'keep')
+    assert.equal(existsSync(join(dir, '.relay-operation.json')), false)
+  }
+
+  await cancelBeforeSwitch()
+  assert.equal(existsSync(join(dir, 'releases', v2)), false)
+  await installer.execute('upgrade', 'dsh', { version: v2 })
+  await installer.execute('rollback', 'dsh')
+  await cancelBeforeSwitch()
+  assert.equal(existsSync(join(dir, 'releases', v2)), true)
 })
 
 test('uninstall purge never deletes a granted external working directory', async t => {

@@ -1,4 +1,5 @@
 import { serviceHomePath, webStatusReady } from './custom-web-app.mjs';
+import { resolveGenericReadiness } from './runtime/process-supervisor.mjs';
 
 // Probe the same HTTP paths a browser uses. Never follow redirects or send a credential.
 async function probe(url, options = {}) {
@@ -24,8 +25,9 @@ export async function checkAppRoute(store, app) {
   const legacy = external || app.routing.legacyAlias === '/openclaw/dsh';
   const appLogin = app.routing.authMode === 'app-native-only';
   const login = legacy && external ? '/openclaw/dsh-connect' : '/openclaw/relay-auth/connect/' + app.id;
+  const readiness = app.runtime.wrapper === 'generic-process' ? resolveGenericReadiness(app) : null;
   const [service, gateway, auth, lan] = await Promise.all([
-    probe(`http://${host}:${app.runtime.port}${serviceHomePath(app)}`),
+    probe(`http://${host}:${app.runtime.port}${readiness?.path ?? serviceHomePath(app)}`),
     probe(origin + '/openclaw/console/login'),
     appLogin ? null : probe(origin + login, {method: 'POST', headers: {Origin: origin}}),
     channels.lan ? probe(origin + app.routing.mountPath + '/', {headers: {Origin: origin, Accept: 'text/html'}}) : null,
@@ -37,6 +39,7 @@ export async function checkAppRoute(store, app) {
   let serviceReady = service.status > 0 && service.status < 500;
   if (native) serviceReady = app.managementMode === 'managed' ? [200, 401].includes(service.status) : service.status === 401;
   if (app.templateId === 'custom') serviceReady = webStatusReady(service.status);
+  if (readiness) serviceReady = readiness.expectedStatuses.includes(service.status);
   const steps = [
     result('service', '目标服务存活', serviceReady,
       service.status ? 'HTTP ' + service.status : '无法连接本机服务'),

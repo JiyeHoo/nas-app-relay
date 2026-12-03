@@ -19,10 +19,11 @@ function directDir(path) {
   const fd=openSync(path,dirFlags)
   return {fd,path,at:pathAtFd(fd,path),close:()=>closeSync(fd)}
 }
-async function copyContents(source,target,buffer) {
+async function copyContents(source,target,buffer,signal) {
   const entries=readdirSync(source.at,{withFileTypes:true})
   const beforeDir=fstatSync(source.fd,{bigint:true})
   for (const item of entries) {
+    signal?.throwIfAborted()
     const from=join(source.at,item.name),to=join(target.at,item.name)
     if (item.isDirectory()) {
       const fd=openSync(from,dirFlags)
@@ -34,7 +35,7 @@ async function copyContents(source,target,buffer) {
           if (!sameMount(out,target.fd)) throw fail('目标工作区发生变化')
           const sourcePath=join(source.path,item.name),targetPath=join(target.path,item.name)
           await copyContents({fd,path:sourcePath,at:pathAtFd(fd,sourcePath)},
-            {fd:out,path:targetPath,at:pathAtFd(out,targetPath)},buffer)
+            {fd:out,path:targetPath,at:pathAtFd(out,targetPath)},buffer,signal)
         } finally {closeSync(out)}
       } finally {closeSync(fd)}
       continue
@@ -48,6 +49,7 @@ async function copyContents(source,target,buffer) {
       try {
         let size=0n
         for (;;) {
+          signal?.throwIfAborted()
           const {bytesRead}=await handle.read(buffer,0,buffer.length,null)
           if (!bytesRead) break
           size+=BigInt(bytesRead)
@@ -97,7 +99,9 @@ export function recoverWorkspaceCopies(store,id) {
 
 // Publish a complete copy with a single rename. A partially copied directory
 // can never be used to start the application or overwrite a previous workspace.
-async function copyIntoEmpty(store,app,target) {
+async function copyIntoEmpty(store,app,target,context) {
+  const signal=context?.signal
+  signal?.throwIfAborted()
   const src=pinRuntimeWorkspace(store,app) ?? directDir(app.runtime.workspaceDir)
   try {
     const receipt=join(store.paths.apps,app.id,'.used-workspaces.json')
@@ -110,7 +114,10 @@ async function copyIntoEmpty(store,app,target) {
     const dest=target.workspaceStorage ? openWorkspace(store.root,target.workspaceStorage) : directDir(target.workspaceDir)
     try {
       if (readdirSync(dest.at).length) {
-        if (used.some(v=>eq(v,identity(dest)))) return 'restored'
+        if (used.some(v=>eq(v,identity(dest)))) {
+          context?.beginCommit?.()
+          return 'restored'
+        }
         throw fail('这个非空目标尚未成功启用。请另选空文件夹，或先移出其中的文件再重试，原工作区仍保留','WORKSPACE_TARGET_CONFLICT')
       }
       if (inside(src.path,dest.path) || inside(dest.path,src.path)) throw fail('新旧工作目录不能互相包含')
@@ -127,9 +134,11 @@ async function copyIntoEmpty(store,app,target) {
           const ino=String(fstatSync(stageFd,{bigint:true}).ino)
           writeJson(receipt,{stage:stageName,parent:parent.path,volumeId:target.workspaceStorage?.volumeId || 'system',inode:ino})
           recorded=true
-          await copyContents(src,{fd:stageFd,path:stagePath,at:pathAtFd(stageFd,stagePath)},Buffer.allocUnsafe(256*1024))
+          await copyContents(src,{fd:stageFd,path:stagePath,at:pathAtFd(stageFd,stagePath)},Buffer.allocUnsafe(256*1024),signal)
           const live=lstatSync(to,{bigint:true})
           if (!live.isDirectory() || live.ino!==fstatSync(dest.fd,{bigint:true}).ino) throw fail('目标目录已发生变化，请重新选择')
+          signal?.throwIfAborted()
+          context?.beginCommit?.()
           recordCopiedWorkspace(store,target.workspaceStorage,ino,true)
           renameSync(stage,to)
           published=true
@@ -147,14 +156,17 @@ async function copyIntoEmpty(store,app,target) {
   } finally {src.close()}
 }
 
-export async function switchWorkspace(store,supervisor,template,app,dataRoot,confirmRestart,stage=()=>{},expectedVolumeId) {
+export async function switchWorkspace(store,supervisor,template,app,dataRoot,confirmRestart,stage=()=>{},expectedVolumeId,context) {
+  const signal=context?.signal
   await stage('check','核对工作目录和所选数据盘')
+  signal?.throwIfAborted()
   recoverWorkspaceCopies(store,app.id)
   const running=app.desiredState==='running'
   const selection=dataSelection(store,dataRoot,expectedVolumeId)
   if (selection.path===app.runtime.workspaceStorage?.dataRoot || (selection.volume.kind==='system' &&
       app.runtime.workspaceDir===join(store.paths.apps,app.id,'workspace'))) {
     await stage('confirm','已在所选目录，无需再次复制')
+    signal?.throwIfAborted()
     return {app,operation:'unchanged'}
   }
   if (running && !confirmRestart) throw fail('切换文件夹需要暂时停止并重新启动应用，请确认后继续','RESTART_REQUIRED')
@@ -162,10 +174,13 @@ export async function switchWorkspace(store,supervisor,template,app,dataRoot,con
   privateDirectory(join(store.paths.apps,app.id))
   const target={...prepareWorkspace(store,template,app.id,selection),workspaceGrant:null}
   const next={...app,runtime:{...app.runtime,...target}}
-  if (running) await supervisor.stop(app.id)
+  if (running) {
+    context?.beginCommit?.()
+    await supervisor.stop(app.id)
+  }
   try {
     await stage('copy','正在复制工作区文件或恢复已使用的目录')
-    const operation=await copyIntoEmpty(store,app,target)
+    const operation=await copyIntoEmpty(store,app,target,running ? undefined : context)
     await stage('restore',running ? '正在新目录中重新启动应用' : '保留应用原有的停止状态')
     if (running) await supervisor.start(next)
     await stage('confirm','正在保存应用数据位置')
@@ -182,7 +197,7 @@ export async function switchWorkspace(store,supervisor,template,app,dataRoot,con
       try {await supervisor.start(app)}
       catch {throw fail('切换失败，旧目录仍保留；请核对旧数据盘后重新启动应用','WORKSPACE_RESTORE_FAILED')}
     }
-    if (cause.status) throw cause
+    if (cause.status || (signal?.aborted && cause===signal.reason)) throw cause
     throw fail(cause.code==='ENOSPC' || cause.code==='EDQUOT' ? '目标盘空间不足，原工作区已保留' :
       '无法完整复制或启动新工作区，原目录已保留。请检查可用空间、文件权限和数据盘后重试')
   }

@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { initializePaths, validId } from './paths.mjs'
 import { readPrivate, writePrivate, readJson, writeJson, withFileLock, syncDirectory } from './atomic-fs.mjs'
 import { buildRoutes } from './route-publisher.mjs'
+import { DEFAULT_STORE_CONFIG, validateStoreConfig } from './store-urls.mjs'
 
 const keys = ['console-session', 'relay-session', 'internal-bridge']
 
@@ -21,10 +22,12 @@ function defaultConfig(options) {
     },
     openclaw: { configPath, legacyDshMount: false },
     ui: { defaultTheme: 'system' },
+    store: { ...DEFAULT_STORE_CONFIG },
   }
 }
 
 function validateConfig(config) {
+  validateStoreConfig(config.store)
   if (config.storage !== undefined && (!isAbsolute(config.storage?.defaultDataRoot ?? '') ||
       !/^(?:system|[a-f0-9]{24})$/.test(config.storage?.defaultVolumeId ?? ''))) throw new Error('默认数据盘配置无效')
   const { min, max } = config.portRange ?? {}
@@ -91,6 +94,8 @@ export function createStore(directory, options = {}) {
   locked(() => {
     recover()
     const config = existsSync(configPath) ? readJson(configPath) : defaultConfig(options)
+    const migrateStore = config.store === undefined
+    if (migrateStore) config.store = { ...DEFAULT_STORE_CONFIG }
     const registry = existsSync(appsPath) ? readJson(appsPath) : { apps: [], revision: 0 }
     if (!Array.isArray(registry.apps)) throw new Error('应用注册表无效')
     for (const name of keys) {
@@ -109,6 +114,8 @@ export function createStore(directory, options = {}) {
     const expected = buildRoutes(config, registry.apps, Math.max(1, revision), registry.routeUpdatedAt ?? registry.updatedAt)
     if (!routes || !existsSync(configPath) || !existsSync(appsPath) || JSON.stringify(routes) !== JSON.stringify(expected)) {
       commit(config, registry.apps, revision + 1)
+    } else if (migrateStore) {
+      commit(config, registry.apps, revision + 1, routes)
     }
   })
 

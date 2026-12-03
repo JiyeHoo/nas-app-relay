@@ -10,8 +10,8 @@ const help = `用法
   nas-relay doctor [--json]
   nas-relay serve
   nas-relay list [--json]
-  nas-relay templates list
-  nas-relay install dsh [--app-id <应用 ID>] [--version <版本>] [--lan|--no-lan] [--mobile|--no-mobile] [--strategy npm|python-wheel]
+  nas-relay templates list|refresh
+  nas-relay install <模板 ID> [--app-id <应用 ID>] [--version <版本>] [--lan|--no-lan] [--mobile|--no-mobile] [--strategy npm|python-wheel|single-binary|auto]
   nas-relay adopt dsh --detect|--readonly|--takeover
   nas-relay start|stop|restart <应用 ID>
   nas-relay upgrade <应用 ID> --version <版本>
@@ -94,6 +94,8 @@ async function main(args) {
       ({id, name, managementMode, currentVersion, desiredState})));
   }
   if (command === 'templates' && action === 'list' && positionals.length === 2) return output(await request(store, 'templates'));
+  if (command === 'templates' && action === 'refresh' && positionals.length === 2)
+    return output(await request(store, 'templates/refresh', 'POST', {}));
   if (command === 'tasks') {
     if (action === 'list' && !id) return output(await request(store,'tasks'));
     if (!id || !/^[A-Za-z0-9_-]{1,96}$/.test(id) || positionals.length !== 3) throw new Error('请指定任务 ID');
@@ -122,7 +124,7 @@ async function main(args) {
         body.appId = values['app-id'];
       }
       if (values.strategy) {
-        if (!['npm','python-wheel'].includes(values.strategy)) throw new Error('安装方式应选择 npm 或 python-wheel');
+        if (!['npm','python-wheel','single-binary','auto'].includes(values.strategy)) throw new Error('请选择有效的安装方式');
         body.strategy = values.strategy;
       }
       result = await request(store, 'templates/' + action + '/install','POST',body);

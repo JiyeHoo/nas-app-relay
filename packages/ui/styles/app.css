@@ -201,7 +201,7 @@ code {
 .app-emblem.dsh { background: var(--bg-subtle); }
 .app-emblem.xray { background: var(--bg-subtle); }
 .app-emblem.xray::after { display: none; }
-.app-emblem.xray > img { width: 64%; height: 64%; border-radius: 0; }
+.app-emblem.xray > :is(.xray-light,.xray-dark) { width: 64%; height: 64%; border-radius: 0; }
 .app-emblem.xray > .xray-dark, [data-theme="dark"] .app-emblem.xray > .xray-light { display: none; }
 [data-theme="dark"] .app-emblem.xray > .xray-dark { display: block; }
 .app-emblem > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }

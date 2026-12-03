@@ -13,8 +13,8 @@ function stop() {
 process.on('SIGTERM', stop)
 process.on('SIGINT', stop)
 process.on('disconnect', stop)
-process.once('message', async ({ command, args }) => {
-  child = spawn(command, args, { stdio: ['ignore', 'inherit', 'inherit'] })
+process.once('message', async ({ command, args, env }) => {
+  child = spawn(command, args, { env, stdio: ['ignore', 'inherit', 'inherit'] })
   try {
     const [code] = await once(child, 'close')
     clearTimeout(deadline)

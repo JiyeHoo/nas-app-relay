@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "filebrowser",
+  "name": "FileBrowser 文件管理",
+  "summary": "从浏览器访问 NAS 上的指定文件夹，上传、下载和预览文件。",
+  "shortDesc": "在电脑和手机上管理 NAS 文件。",
+  "icon": "files",
+  "category": "files",
+  "categoryLabel": "文件与网盘",
+  "preferredStorage": "hdd",
+  "defaultDataSubdir": "FileBrowser",
+  "screenshots": [
+    {"title":"文件夹与资料","preset":"folders"},
+    {"title":"在线文档预览","preset":"document"}
+  ],
+  "highlights": [
+    "在浏览器中浏览、上传和下载选定目录里的文件",
+    "通过应用中心统一登录，配置与文件分别保存"
+  ],
+  "firstUseHint": "打开后即可访问安装时选定的数据目录。",
+  "supportedArch": ["arm64", "x64"],
+  "defaultVersion": "2.63.23",
+  "versions": [
+    {
+      "version": "2.63.23",
+      "strategies": [
+        {
+          "type": "single-binary",
+          "arch": ["arm64"],
+          "platform": ["linux"],
+          "format": "tar.gz",
+          "binary": "filebrowser",
+          "url": "https://github.com/filebrowser/filebrowser/releases/download/v2.63.23/linux-arm64-filebrowser.tar.gz",
+          "sha256": "c55b3450b6ac07ef73b5b49f0b2955a8e755100b71af1df73f9e5d25b12fd27a"
+        },
+        {
+          "type": "single-binary",
+          "arch": ["x64"],
+          "platform": ["linux"],
+          "format": "tar.gz",
+          "binary": "filebrowser",
+          "url": "https://github.com/filebrowser/filebrowser/releases/download/v2.63.23/linux-amd64-filebrowser.tar.gz",
+          "sha256": "b14db2bb8033caa3f80205eb6578b2ed0744ebd9e716b790bc4a9703ce909e88"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "homeDir": "home",
+    "defaultWorkspace": "workspace",
+    "allowCustomNasMount": true,
+    "permissionsNote": "登录后可在授权目录内浏览、上传和删除文件。"
+  },
+  "runtime": {
+    "adapter": "process",
+    "wrapper": "generic-process",
+    "defaultPort": 3091,
+    "bindHost": "127.0.0.1",
+    "requiresRestartOnOriginsChange": false,
+    "argsTemplate": [
+      "--address", "{{BIND_HOST}}",
+      "--port", "{{PORT}}",
+      "--root", "{{WORKSPACE_DIR}}",
+      "--database", "{{HOME_DIR}}/filebrowser.db",
+      "--baseURL", "{{MOUNT_PATH}}",
+      "--noauth",
+      "--disableExec=true",
+      "--followExternalSymlinks=false"
+    ],
+    "envTemplate": {"HOME": "{{HOME_DIR}}"},
+    "readiness": {
+      "type": "http",
+      "path": "{{MOUNT_PATH}}/",
+      "expectedStatuses": [200, 301, 302],
+      "timeoutMs": 15000
+    }
+  },
+  "routing": {
+    "defaultSlug": "filebrowser",
+    "authMode": "relay-gateway-session",
+    "stripPrefix": false,
+    "websocketPaths": []
+  }
+}
