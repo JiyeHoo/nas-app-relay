@@ -5,7 +5,7 @@ import {
 import {open} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {basename,dirname,join,resolve} from 'node:path'
-import {cleanCopyStage, dataSelection, openVolumeDir, openWorkspace, pathAtFd, prepareWorkspace, recordCopiedWorkspace, sameMount} from './storage.mjs'
+import {cleanCopyStage, dataSelection, openVolumeDir, openRecordedWorkspace, pathAtFd, prepareWorkspace, recordCopiedWorkspace, sameMount, writeWorkspaceMarker} from './storage.mjs'
 import {privateDirectory} from './paths.mjs'
 import {readJson,writeJson} from './atomic-fs.mjs'
 import {pinRuntimeWorkspace} from './granted-workspace.mjs'
@@ -23,6 +23,7 @@ async function copyContents(source,target,buffer,signal) {
   const entries=readdirSync(source.at,{withFileTypes:true})
   const beforeDir=fstatSync(source.fd,{bigint:true})
   for (const item of entries) {
+    if (item.name===source.marker) continue
     signal?.throwIfAborted()
     const from=join(source.at,item.name),to=join(target.at,item.name)
     if (item.isDirectory()) {
@@ -107,13 +108,13 @@ async function copyIntoEmpty(store,app,target,context) {
     const receipt=join(store.paths.apps,app.id,'.used-workspaces.json')
     let used=[]
     try {used=readJson(receipt)} catch(e) {if (e.code!=='ENOENT') throw e}
-    const identity=dir=>[dir.path,String(fstatSync(dir.fd,{bigint:true}).ino),dir.volume?.id || null]
-    const eq=(a,b)=>a.every((value,i)=>value===b[i])
+    const identity=dir=>[dir.path,String(fstatSync(dir.fd,{bigint:true}).ino),dir.volume?.id || null,dir.marker || null]
+    const eq=(a,b)=>a[0]===b[0] && a[2]===b[2] && (a[1]===b[1] || (a[3] && a[3]===b[3]))
     const current=identity(src)
-    if (!used.some(v=>eq(v,current))) {used.push(current);writeJson(receipt,used)}
-    const dest=target.workspaceStorage ? openWorkspace(store.root,target.workspaceStorage) : directDir(target.workspaceDir)
+    if (!used.some(v=>eq(v,current) && v[3]===current[3])) {used.push(current);writeJson(receipt,used)}
+    const dest=target.workspaceStorage ? openRecordedWorkspace(store,target.workspaceStorage) : directDir(target.workspaceDir)
     try {
-      if (readdirSync(dest.at).length) {
+      if (readdirSync(dest.at).some(name=>name!==dest.marker)) {
         if (used.some(v=>eq(v,identity(dest)))) {
           context?.beginCommit?.()
           return 'restored'
@@ -128,24 +129,31 @@ async function copyIntoEmpty(store,app,target,context) {
         const to=join(parent.at,basename(dest.path))
         mkdirSync(stage,{mode:0o700})
         const stageFd=openSync(stage,dirFlags)
-        let published=false, recorded=false
+        let published=false, recorded=false, markerRemoved=false
         try {
           const stagePath=join(parent.path,stageName)
           const ino=String(fstatSync(stageFd,{bigint:true}).ino)
           writeJson(receipt,{stage:stageName,parent:parent.path,volumeId:target.workspaceStorage?.volumeId || 'system',inode:ino})
           recorded=true
-          await copyContents(src,{fd:stageFd,path:stagePath,at:pathAtFd(stageFd,stagePath)},Buffer.allocUnsafe(256*1024),signal)
+          const staged={fd:stageFd,path:stagePath,at:pathAtFd(stageFd,stagePath)}
+          await copyContents(src,staged,Buffer.allocUnsafe(256*1024),signal)
           const live=lstatSync(to,{bigint:true})
           if (!live.isDirectory() || live.ino!==fstatSync(dest.fd,{bigint:true}).ino) throw fail('目标目录已发生变化，请重新选择')
           signal?.throwIfAborted()
           context?.beginCommit?.()
+          if (dest.marker) writeWorkspaceMarker(staged,dest.marker)
           recordCopiedWorkspace(store,target.workspaceStorage,ino,true)
+          if (dest.marker) {
+            unlinkSync(join(dest.at,dest.marker))
+            markerRemoved=true
+          }
           renameSync(stage,to)
           published=true
           recordCopiedWorkspace(store,target.workspaceStorage,ino,false)
           return 'copied'
         } finally {
           try {
+            if (markerRemoved && !published) writeWorkspaceMarker(dest,dest.marker)
             if (!published) {cleanCopyStage(stageFd,join(parent.path,stageName)); rmdirSync(stage)}
             if (recorded) unlinkSync(receipt)
           }

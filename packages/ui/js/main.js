@@ -2,7 +2,7 @@ import { activeRevision, api, finished, loginUrl, watchTask } from './api.js'
 import { address, btn, channelForOrigin, esc, icon, storageCard } from './components.js'
 import { drawerContent, drawerPerf } from './drawers.js'
 import { appMetrics, defaultRegistryUrl, hardwareDashboard, pages, views } from './views.js'
-import { directoryPicker } from './storage-settings.js'
+import { directoryPicker, storageDetails } from './storage-settings.js'
 import { existingService, installMethod, newWizard, strategyFits, suggestedSlug } from './access-wizard.js'
 import { taskSummary } from './task-summary.js'
 import { updateStoreMedia } from './store-media.js'
@@ -250,19 +250,34 @@ function readWithDeadline(path,ms) {
 function retrieveStorage() {
   if (!storageRead) {
     storageRead=readWithDeadline('system/storage',9000)
-      .catch(()=>({...state.storage,stale:true,defaultAvailable:false}))
+      .catch(()=>({...state.storage,stale:true,defaultAvailable:false,
+        volumes:state.storage?.volumes?.map(volume=>({...volume,writable:false}))}))
       .finally(()=>{storageRead=null})
   }
   return storageRead
 }
 async function refreshCapacity() {
-  if (document.hidden || !state.config || !['apps','settings'].includes(state.page) || Date.now()-diskSampleAt<30000) return
+  if (document.hidden || !state.config || waiting || !['apps','library','settings'].includes(state.page) || Date.now()-diskSampleAt<30000) return
   diskSampleAt=Date.now()
   const version=refreshSequence
   const disk=await retrieveStorage()
-  if (version!==refreshSequence) return
+  if (version!==refreshSequence || JSON.stringify(disk)===JSON.stringify(state.storage)) return
   state.storage=disk
   if (state.doctor && $('storage-card')) $('storage-card').innerHTML=storageCard(state.doctor.disk,disk)
+  const details=$('storage-details')
+  if (details) {
+    const focus=details.contains(document.activeElement) ? document.activeElement : null
+    const expanded=details.querySelector('details')?.open
+    details.innerHTML=storageDetails(disk)
+    const more=details.querySelector('details')
+    if (more && expanded) more.open=true
+    if (focus) {
+      const replacement=focus.tagName==='SUMMARY' ? more?.querySelector('summary') :
+        [...details.querySelectorAll('[data-path]')].find(node=>node.dataset.path===focus.dataset.path)
+      ;(replacement || details).focus({preventScroll:true})
+    }
+  }
+  if (!waiting && state.drawer?.type==='install') updateInstall()
 }
 async function sampleTelemetry() {
   if (measuring || document.hidden || state.page!=='apps' || !state.config || Date.now()-measuredAt<1800) return
@@ -281,9 +296,9 @@ async function sampleTelemetry() {
   if (state.page!=='apps' || document.hidden) return
   const panel=$('hardware-dashboard')
   if (panel) {
-    const focused=panel.contains(document.activeElement) ? document.activeElement?.dataset.nav : null
+    const focused=panel.contains(document.activeElement) ? document.activeElement.dataset.storageMetric : null
     panel.outerHTML=hardwareDashboard(state)
-    if (focused==='settings') $('hardware-dashboard')?.querySelector('[data-nav=settings]')?.focus({preventScroll:true})
+    if (focused) $('hardware-dashboard')?.querySelector(`[data-storage-metric="${focused}"]`)?.focus({preventScroll:true})
   }
   for (const node of document.querySelectorAll('[data-drawer-perf]')) node.innerHTML=drawerPerf(state,node.dataset.id)
   for (const node of document.querySelectorAll('[data-app-metrics]')) node.innerHTML=appMetrics(node.dataset.appMetrics,state)

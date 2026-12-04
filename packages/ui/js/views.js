@@ -61,35 +61,40 @@ function cpuHistory(samples) {
     <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
 }
 
-function metric({title,gauge,main,sub,extra='',details='',link=false}) {
-  const tag = link ? 'button' : 'div'
-  return `<${tag} class="metric-card" ${link ? 'type="button" data-nav="settings" title="管理存储空间"' : ''}>
+function metric({title,gauge,main,sub,extra='',details='',storage}) {
+  const tag = storage ? 'button' : 'div'
+  return `<${tag} class="metric-card" ${storage ? `type="button" data-nav="settings" data-storage-metric="${storage}" title="管理存储空间"` : ''}>
     ${gauge}<span class="metric-info"><span class="metric-title">${title}${extra}</span>
     <strong class="metric-main">${esc(main)}</strong><small class="metric-sub">${esc(sub)}</small>${details}</span></${tag}>`
 }
 
+function diskMetric(volume, storage, waiting) {
+  const {totalBytes,freeBytes,usedBytes,unavailable} = volume || {}
+  const valid = finite(totalBytes) && totalBytes > 0 && finite(freeBytes) && freeBytes >= 0 && freeBytes <= totalBytes
+  const used = finite(usedBytes) && usedBytes >= 0 && usedBytes <= totalBytes ? usedBytes : totalBytes-freeBytes
+  const usage = valid ? percent(100*used/totalBytes) : null
+  return metric({title:storage==='system' ? '系统盘' : '机械硬盘数据盘',
+    gauge:ring(usage,pctText(usage),storage,valid ? '已用 '+pctText(usage) : ''),
+    main:unavailable ? '挂载无法读取' : valid ? formatBytes(freeBytes)+' 可用' : waiting ? '等待读取' : '未取得容量',
+    sub:valid ? '共 '+formatBytes(totalBytes) : '',extra:'<span class="disk-manage" aria-hidden="true">↗</span>',storage})
+}
+
 export function hardwareDashboard(state) {
-  const {cpu={},memory={},gpu={}} = state.telemetry || {}
-  const cp = percent(cpu.percent), mp = percent(memory.percent), gp = gpu.available ? percent(gpu.percent) : null
+  const {cpu={},memory={}} = state.telemetry || {}
+  const cp = percent(cpu.percent), mp = percent(memory.percent)
   const arch = state.doctor?.arch?.toUpperCase() || ''
   const processor = [arch,finite(cpu.cores) && cpu.cores > 0 ? cpu.cores + ' 核' : ''].filter(Boolean).join(' · ')
   const heat = finite(cpu.tempC) ? '<small>' + esc(Math.round(cpu.tempC)) + '°C</small>' : ''
   const enoughRam = finite(memory.totalBytes) && memory.totalBytes > 0 && finite(memory.usedBytes) && memory.usedBytes >= 0
   const dataDisks = state.storage?.volumes?.filter(v=>v.kind==='hdd') || []
   const disk = dataDisks.find(v=>v.isDefault) || dataDisks.find(v=>v.writable) || dataDisks[0]
-  const system = state.storage?.volumes?.find(v=>v.kind==='system') || state.doctor?.disk
-  const diskMeasured = disk?.totalBytes>0 && finite(disk.freeBytes) && disk.freeBytes>=0 && disk.freeBytes<=disk.totalBytes
-  const used = diskMeasured && finite(disk.usedBytes) && disk.usedBytes>=0 && disk.usedBytes<=disk.totalBytes ? disk.usedBytes : diskMeasured ? disk.totalBytes-disk.freeBytes : null
-  const dp = diskMeasured ? percent(100*used/disk.totalBytes) : null
-  const load = finite(gpu.loadAvg1m) && gpu.loadAvg1m >= 0 ? gpu.loadAvg1m.toFixed(2) : ''
+  const systemVolume = state.storage?.volumes?.find(v=>v.kind==='system')
+  const system = systemVolume?.totalBytes > 0 ? systemVolume : state.doctor?.disk ?? systemVolume
   return `<section class="telemetry-grid" id="hardware-dashboard" aria-label="设备实时性能">
     ${metric({title:'处理器 CPU',gauge:ring(cp,pctText(cp),'cpu'),main:processor || '处理器占用',sub:cp===null ? '等待采样' : '',extra:heat,details:cpuHistory(state.telemetryHistory)})}
     ${metric({title:'运行内存',gauge:ring(mp,pctText(mp),'ram'),main:enoughRam ? formatBytes(memory.usedBytes) : '等待读取',sub:enoughRam ? '已用 / 共 '+formatBytes(memory.totalBytes) : ''})}
-    ${metric({title:'GPU / 图形引擎',gauge:ring(gp,gp===null ? load || '—' : pctText(gp),'gpu'),
-      main:gp===null ? '系统负载' : gpu.name || '图形引擎',
-      sub:gp===null ? (load ? '最近 1 分钟平均' : '等待采样') : (load ? '平均负载 ' + load : '图形占用率')})}
-    ${metric({title:'机械硬盘数据盘',gauge:ring(dp,pctText(dp),'hdd',dp===null?'':'已用 '+pctText(dp)),main:dp===null ? state.storage ? '未取得数据盘容量' : '等待读取' : formatBytes(disk.freeBytes)+' 可用',
-      sub:finite(system?.freeBytes) ? '系统盘可用 '+formatBytes(system.freeBytes) : '',extra:'<span class="disk-manage" aria-hidden="true">↗</span>',link:true})}
+    ${diskMetric(system,'system',!state.storage)}
+    ${diskMetric(disk,'hdd',!state.storage)}
   </section>`
 }
 

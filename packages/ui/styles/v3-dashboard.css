@@ -277,7 +277,7 @@ button.metric-card { cursor: pointer; }
 .gauge-arc { stroke: currentColor; }
 .gauge-wrap.cpu, .spark-svg { color: var(--brand); }
 .gauge-wrap.ram { color: var(--brand-2); }
-.gauge-wrap.gpu { color: var(--purple); }
+.gauge-wrap.system { color: var(--warn-text); }
 .gauge-wrap.hdd { color: var(--ok); }
 .gauge-val { color: var(--text-primary); }
 .disk-manage { color: var(--brand-text); font-size: 15px; }

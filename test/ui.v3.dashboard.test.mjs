@@ -13,27 +13,31 @@ const state = () => ({
   telemetry:{cpu:{percent:0,cores:4,tempC:null},memory:{usedBytes:1e9,totalBytes:4e9,percent:25},
     gpu:{available:false,loadAvg1m:.36},apps:{demo:{cpuPercent:1.25,rssBytes:123e6}}},
   telemetryHistory:[0,20,0],storage:{volumes:[
-    {kind:'system',totalBytes:20e9,freeBytes:8e9},
+    {kind:'system',totalBytes:20e9,freeBytes:8e9,usedBytes:11e9},
     {kind:'hdd',totalBytes:2e12,freeBytes:1.5e12,isDefault:true,writable:true},
   ]},
 })
 
-test('dashboard draws four gauges from measurements with load fallback and omits missing temperature',()=>{
-  const html=hardwareDashboard(state())
-  assert.equal((html.match(/class="gauge-svg"/g)||[]).length,4)
-  for (const expected of ['id="hardware-dashboard"','0%','25%','系统负载','0.36','1.5 TB 可用','8 GB','points=']) assert.ok(html.includes(expected),expected)
-  assert.doesNotMatch(html,/°C|N\/A|MiB|NaN/)
+test('dashboard shows independent system and data disk gauges with their own capacities',()=>{
   const s=state()
   s.telemetry.gpu={available:true,name:'引擎 <1>',percent:15}
+  const html=hardwareDashboard(s)
+  assert.equal((html.match(/class="gauge-svg"/g)||[]).length,4)
+  assert.match(html,/data-storage-metric="system"[^]*?55%[^]*?系统盘[^]*?8 GB 可用[^]*?共 20 GB[^]*?<\/button>/)
+  assert.match(html,/data-storage-metric="hdd"[^]*?25%[^]*?机械硬盘数据盘[^]*?1.5 TB 可用[^]*?共 2 TB[^]*?<\/button>/)
+  for (const expected of ['id="hardware-dashboard"','0%','25%','points=']) assert.ok(html.includes(expected),expected)
+  assert.doesNotMatch(html,/°C|N\/A|MiB|NaN|GPU|图形引擎|系统负载|系统盘可用/)
   s.telemetry.cpu.tempC=48
-  assert.match(hardwareDashboard(s),/引擎 &lt;1&gt;/)
   assert.match(hardwareDashboard(s),/48°C/)
   s.telemetry=null
   s.telemetryHistory=[]
   s.storage={volumes:[]}
   const missing=hardwareDashboard(s)
   assert.doesNotMatch(missing,/points=|0%|°C|NaN|TB 可用/)
-  assert.match(missing,/未取得数据盘容量/)
+  assert.match(missing,/未取得容量/)
+  s.doctor.disk={totalBytes:40e9,freeBytes:30e9}
+  s.storage.volumes=[{kind:'system',totalBytes:null,freeBytes:null}]
+  assert.match(hardwareDashboard(s),/data-storage-metric="system"[^]*?25%[^]*?30 GB 可用[^]*?共 40 GB/)
 })
 
 test('homepage exposes only measured running managed process resources and accessible compact actions',()=>{
@@ -90,6 +94,12 @@ test('sidebar distinguishes real volume capacities from undetected disks',()=>{
   assert.equal((disks.match(/<progress/g)||[]).length,2)
   assert.match(storageCard(null,{volumes:[]}),/暂未识别/)
   assert.doesNotMatch(storageCard(null,{volumes:[]}),/<progress/)
+  Object.assign(s.storage.volumes[1],{unavailable:true,writable:false,totalBytes:null,freeBytes:null})
+  s.storage.defaultAvailable=false
+  assert.match(storageCard(null,s.storage),/挂载无法读取/)
+  assert.match(hardwareDashboard(s),/挂载无法读取/)
+  assert.match(views.settings(s),/可暂停并恢复 OpenClaw/)
+  assert.doesNotMatch(views.settings(s),/选择文件夹|允许访问 NAS 文件夹/)
 })
 
 test('DSH uses the official install icon while old custom AI registrations stay generic', () => {

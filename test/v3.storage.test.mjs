@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {once} from 'node:events'
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import fs, {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {syncBuiltinESMExports} from 'node:module'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createStore} from '../packages/core/state-store.mjs'
@@ -68,6 +69,52 @@ test('识别系统私有卷和共享 FUSE 子挂载，安全浏览、建目录�
     assert.equal((await api(base+encodeURIComponent(path))).status,400)
   assert.equal((await api('/system/storage/mkdir','POST',{path:nested,name:'../escape'})).status,400)
   assert.deepEqual((await api(base+encodeURIComponent(store.paths.apps))).data.dirs,[])
+})
+
+test('仍登记但已断开的 FUSE 挂载保留盘符身份，容量未知且拒绝写入',t=>{
+  const {store,hdd,nested}=fixture(t)
+  const before=storageStatus(store)
+  const statfs=fs.statfsSync
+  const mock=t.mock.method(fs,'statfsSync',path=>{
+    if (path===hdd || path===nested) throw Object.assign(new Error('Transport endpoint is not connected'),{code:'ENOTCONN'})
+    return statfs(path)
+  })
+  syncBuiltinESMExports()
+  try {
+    const offline=storageStatus(store)
+    assert.equal(offline.defaultVolumeId,before.defaultVolumeId)
+    assert.equal(offline.defaultAvailable,false)
+    const volume=offline.volumes.find(v=>v.isDefault)
+    assert.equal(volume.unavailable,true)
+    assert.equal(volume.freeBytes,null)
+    assert.equal(volume.writable,false)
+    assert.throws(()=>dataSelection(store,hdd),{code:'VOLUME_UNAVAILABLE'})
+  } finally {mock.mock.restore();syncBuiltinESMExports()}
+  assert.equal(storageStatus(store).defaultAvailable,true)
+})
+
+test('托管 FUSE 工作区凭原目录标记跨重挂载恢复，删除仍校验原 inode',t=>{
+  const {store,hdd}=fixture(t)
+  const id='fixture', template={id,defaultDataSubdir:'Fixture'}
+  const runtime=prepareWorkspace(store,template,id,dataSelection(store,hdd))
+  const app={id,runtime}
+  const first=pinRuntimeWorkspace(store,app)
+  const marker=join(runtime.workspaceDir,first.marker)
+  first.close()
+  const fstat=fs.fstatSync
+  const mock=t.mock.method(fs,'fstatSync',(fd,options)=>{
+    const stat=fstat(fd,options)
+    if (String(stat.ino)===runtime.workspaceStorage.inode && options?.bigint) stat.ino+=1n
+    return stat
+  })
+  syncBuiltinESMExports()
+  try {
+    pinRuntimeWorkspace(store,app).close()
+    assert.throws(()=>purgeWorkspace(store,id,runtime.workspaceStorage),{code:'VOLUME_UNAVAILABLE'})
+    assert.ok(existsSync(runtime.workspaceDir))
+    rmSync(marker)
+    assert.throws(()=>pinRuntimeWorkspace(store,app),{code:'VOLUME_UNAVAILABLE'})
+  } finally {mock.mock.restore();syncBuiltinESMExports()}
 })
 
 test('HDD 缓存接受共享文件权限、旧缓存仍可读取，掉盘和损坏不回写私有卷',async t=>{
@@ -142,6 +189,9 @@ test('托管应用在双盘间复制和恢复工作区；拒绝外部应用，�
   assert.equal((await move(hdd,false)).data.code,'RESTART_REQUIRED')
   const moved=await move(hdd);assert.equal(moved.status,200)
   const dest=moved.data.app.runtime.workspaceDir
+  const pinned=pinRuntimeWorkspace(store,moved.data.app)
+  const marker=pinned.marker
+  pinned.close()
   assert.equal(moved.data.operation,'copied')
   assert.equal(readFileSync(join(dest,'docs/hello'),'utf8'),'first')
   assert.equal(readFileSync(join(old.workspaceDir,'docs/hello'),'utf8'),'first')
@@ -161,6 +211,7 @@ test('托管应用在双盘间复制和恢复工作区；拒绝外部应用，�
   writeFileSync(join(dest,'new-after-rollback'),'new')
   const retry=await move(bad)
   assert.equal(retry.data.code,'WORKSPACE_TARGET_CONFLICT')
+  assert.equal(readdirSync(join(bad,'DeepSeek-Harness')).includes(marker),false)
   assert.equal(store.apps()[0].runtime.workspaceDir,dest)
   assert.equal(readFileSync(join(dest,'docs/hello'),'utf8'),'new')
   attach(false)

@@ -1,6 +1,6 @@
 import {closeSync,constants as F,fstatSync,openSync,realpathSync} from 'node:fs'
 import {join,resolve} from 'node:path'
-import {grantMountIdentity,openWorkspace,pathAtFd} from './storage.mjs'
+import {grantMountIdentity,openRecordedWorkspace,pathAtFd} from './storage.mjs'
 
 const dirFlags=F.O_DIRECTORY|F.O_RDONLY|F.O_NOFOLLOW|F.O_NONBLOCK
 const changed=()=>Object.assign(new Error('授权工作目录或所在磁盘已变更，请重新挂载原数据盘并核对目录'),{status:409,code:'VOLUME_UNAVAILABLE'})
@@ -26,7 +26,7 @@ export function grantWorkspace(store,path) {
 // A grant pins the mount and directory but never confers purge ownership.
 export function pinRuntimeWorkspace(store,app) {
   const {workspaceDir,workspaceStorage,workspaceGrant}=app.runtime
-  if (workspaceStorage) return openWorkspace(store.root,workspaceStorage)
+  if (workspaceStorage) return openRecordedWorkspace(store,workspaceStorage,{enroll:true})
   if (workspaceDir===join(store.paths.apps,app.id,'workspace')) return null
   let dir
   try {

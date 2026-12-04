@@ -41,7 +41,7 @@ function diskRow(label,disk,kind) {
   const capacity = valid ? '<progress class="storage-bar" aria-label="' + label +
     '已用空间" max="' + disk.totalBytes + '" value="' + used + '"></progress>' +
     '<small class="disk-sub">可用 / 共 ' + formatBytes(disk.totalBytes) + '</small>' :
-    '<small class="disk-sub">' + (disk ? '暂未取得容量' : '暂未识别') + '</small>'
+    '<small class="disk-sub">' + (disk?.unavailable ? '挂载无法读取' : disk ? '暂未取得容量' : '暂未识别') + '</small>'
   return '<span class="disk-row ' + kind + '">' + head + capacity + '</span>'
 }
 

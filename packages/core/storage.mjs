@@ -1,6 +1,6 @@
 import {
   accessSync, closeSync, constants as F, fstatSync, lstatSync, mkdirSync, openSync, readFileSync,
-  readdirSync, realpathSync, rmdirSync, statfsSync, statSync, unlinkSync,
+  readdirSync, realpathSync, rmdirSync, statfsSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs'
 import {createHash, randomUUID} from 'node:crypto'
 import {basename, dirname, isAbsolute, join, relative, resolve} from 'node:path'
@@ -15,6 +15,7 @@ const within = (parent,path) => path === parent || (parent === '/' ? path.starts
 const ignored = /^(?:proc|sysfs|tmpfs|devtmpfs|devpts|cgroup2?|overlay|mqueue|debugfs|tracefs|squashfs|securityfs|pstore|ramfs|autofs|nsfs|fusectl|configfs|bpf)$/
 const reserved = /^\/(?:etc|boot|dev|sys|proc|run|usr|bin|sbin|lib\d*)(?:\/|$)/
 const common = /^\/(?:mnt|volume\d*|data\d*|hdd\d*|storage|shares?|media)(?:\/|$)/
+const clawWorkspace = /\/\.openclaw\/workspace(?:\/|$)/
 const privateTrees = /\/(?:\.config|\.ssh|\.gnupg|\.codex|\.openclaw(?!\/workspace(?:\/|$)))(?:\/|$)/
 const systemBase = root => join(root,'apps')
 
@@ -65,7 +66,7 @@ export function grantMountIdentity(root,path) {
   try {mounts=readMounts()} catch(e) {if (e.code!=='ENOENT') throw e}
   const nearest=dir=>mounts.filter(m=>within(m.point,dir)).sort((a,b)=>b.point.length-a.point.length)[0]
   const at=nearest(path),system=nearest(root)
-  const expectedData=common.test(path) || /\/\.openclaw\/workspace(?:\/|$)/.test(path) ||
+  const expectedData=common.test(path) || clawWorkspace.test(path) ||
     (process.env.NAS_RELAY_DATA_MOUNTS || '').split(',').some(p=>p.trim() && within(p.trim(),path))
   if (expectedData && (!at || at.point==='/' || at.point===system?.point || at.device===system?.device)) throw unavailable()
   return idOf(JSON.stringify([at?.device,at?.fs,at?.point || '/',String(statSync(path,{bigint:true}).dev)]))
@@ -85,16 +86,23 @@ export function discoverVolumes(root,{forPath} = {}) {
     if (!isAbsolute(point) || point === '/' || seen.has(point) || reserved.test(point) || privateTrees.test(point) || within(point,root) || within(root,point)) continue
     const m = mountAt(point)
     if (!m || m.point === '/' || m.point === sys?.point || ignored.test(m.fs)) continue
+    const explicit = declared.includes(point)
+    if (!explicit && m.device === sys?.device) continue
+    const volume = {id:idOf(JSON.stringify([m.device,m.fs,m.point,point])),kind:'hdd',label:basename(point),
+      mountPoint:point,browseRoot:point,filesystem:m.fs}
     try {
       if (realpathSync(point) !== point || !lstatSync(point).isDirectory()) continue
-      if (!declared.includes(point) && (m.device===sys?.device ||
-          (!process.env.NAS_RELAY_MOCK_MOUNTS && statSync(point).dev===statSync(root).dev))) continue
+      if (!explicit && !process.env.NAS_RELAY_MOCK_MOUNTS && statSync(point).dev===statSync(root).dev) continue
       const stats = disk(point)
-      if (!common.test(point) && !declared.includes(point) && stats.totalBytes < 32e9) continue
-      seen.add(point)
-      volumes.push({id:idOf(JSON.stringify([m.device,m.fs,m.point,point])),kind:'hdd',label:basename(point),
-        mountPoint:point,browseRoot:point,writable:!m.options.includes('ro') && writable(point),...stats})
-    } catch { /* A volume may disappear during discovery. */ }
+      if (!common.test(point) && !explicit && stats.totalBytes < 32e9) continue
+      volumes.push({...volume,writable:!m.options.includes('ro') && writable(point),...stats})
+    } catch (e) {
+      // After a NAS restart, a dead FUSE mount can still appear in /proc/mounts.
+      if (!['ENOTCONN','ESTALE','EIO'].includes(e.code) ||
+          !(explicit || common.test(point) || clawWorkspace.test(point))) continue
+      volumes.push({...volume,writable:false,unavailable:true,totalBytes:null,freeBytes:null,usedBytes:null})
+    }
+    seen.add(point)
   }
   return volumes
 }
@@ -122,7 +130,7 @@ function volumeFor(volumes,root,path,expected) {
   const volume = path === systemBase(root) ? volumes.find(v=>v.kind==='system') :
     volumes.filter(v=>v.kind==='hdd' && within(v.browseRoot,path)).sort((a,b)=>b.browseRoot.length-a.browseRoot.length)[0]
   if (!volume || !volume.writable || (expected && expected !== volume.id)) {
-    if (expected) throw unavailable()
+    if (expected || volume?.unavailable) throw unavailable()
     throw denied()
   }
   return volume
@@ -232,7 +240,7 @@ export function prepareWorkspace(store,template,id,selection) {
           writeJson(file,receipt)
         } finally {current.close()}
       }
-      const pinned = openWorkspace(store.root,old)
+      const pinned = openRecordedWorkspace(store,old)
       pinned.close()
       return {workspaceDir:old.path,workspaceStorage:old}
     }
@@ -256,11 +264,57 @@ export function prepareWorkspace(store,template,id,selection) {
   } finally {dir.close()}
 }
 
-export function openWorkspace(root,location) {
+function openWorkspaceDirectory(root,location) {
   if (!location || !validId(location.appId) || dirname(location.path)!==location.dataRoot || location.path===location.dataRoot) throw denied()
   const dir = openVolumeDir(root,location.path,{volumeId:location.volumeId})
-  if (dir.volume.kind!=='hdd' || String(fstatSync(dir.fd,{bigint:true}).ino)!==location.inode) {dir.close(); throw unavailable()}
+  if (dir.volume.kind!=='hdd') {dir.close(); throw unavailable()}
   return dir
+}
+
+export function openWorkspace(root,location) {
+  const dir = openWorkspaceDirectory(root,location)
+  if (String(fstatSync(dir.fd,{bigint:true}).ino)!==location.inode) {dir.close(); throw unavailable()}
+  return dir
+}
+
+export function writeWorkspaceMarker(dir,marker) {
+  writeFileSync(join(dir.at,marker),'',{flag:'wx',mode:0o600})
+}
+
+// A FUSE implementation may allocate new inode numbers when it reconnects.
+// The private receipt and the marker in the actual directory must agree.
+// Purge still uses the original inode check in openWorkspace.
+export function openRecordedWorkspace(store,location,{enroll=false} = {}) {
+  const dir=openWorkspaceDirectory(store.root,location)
+  try {
+    const stat=fstatSync(dir.fd,{bigint:true})
+    const exact=String(stat.ino)===location.inode
+    if (!/^fuse(?:\.|$)/.test(dir.volume.filesystem)) {
+      if (!exact) throw unavailable()
+      return dir
+    }
+    const file=locationsFile(store,location.appId), receipt=locations(file)
+    const owned=receipt.find(item=>item.path===location.path && item.inode===location.inode && item.volumeId===location.volumeId)
+    const marker=owned?.marker
+    if (marker && !/^\.nas-relay-workspace-[a-f0-9-]{36}$/.test(marker)) throw unavailable()
+    const entry=marker && lstatSync(join(dir.at,marker),{bigint:true,throwIfNoEntry:false})
+    if (entry) {
+      if (!entry.isFile() || entry.dev!==stat.dev || entry.nlink!==1n || entry.size!==0n) throw unavailable()
+      dir.marker=marker
+      return dir
+    }
+    if (!exact) throw unavailable()
+    if (enroll && owned) {
+      const name=marker || '.nas-relay-workspace-'+randomUUID()
+      if (!marker) {
+        owned.marker=name
+        writeJson(file,receipt)
+      }
+      writeWorkspaceMarker(dir,name)
+      dir.marker=name
+    }
+    return dir
+  } catch (e) { dir.close(); throw e }
 }
 
 export function recordCopiedWorkspace(store,location,inode,pending) {
