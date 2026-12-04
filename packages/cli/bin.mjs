@@ -9,6 +9,10 @@ import { redactSecret } from '../core/redact.mjs';
 const help = `用法
   nas-relay doctor [--json]
   nas-relay serve
+  nas-relay self-update status|check
+  nas-relay self-update apply --version <版本> --yes
+  nas-relay self-update apply --source-path <绝对路径> --sha256 <SHA-256> --yes
+  nas-relay self-update rollback --yes
   nas-relay list [--json]
   nas-relay templates list|refresh
   nas-relay install <模板 ID> [--app-id <应用 ID>] [--version <版本>] [--lan|--no-lan] [--mobile|--no-mobile] [--strategy npm|python-wheel|single-binary|auto]
@@ -71,6 +75,7 @@ async function main(args) {
   const {positionals, values} = parseArgs({args, allowPositionals:true, options: {
     json:{type:'boolean'}, channel:{type:'string'}, restart:{type:'boolean'}, strategy:{type:'string'},version:{type:'string'},
     'app-id':{type:'string'},lan:{type:'boolean'},mobile:{type:'boolean'},'no-lan':{type:'boolean'},'no-mobile':{type:'boolean'},
+    'source-path':{type:'string'},sha256:{type:'string'},
     detect:{type:'boolean'},readonly:{type:'boolean'},takeover:{type:'boolean'},'purge-data':{type:'boolean'},yes:{type:'boolean'},
   }});
   const [command, action, id] = positionals;
@@ -85,6 +90,21 @@ async function main(args) {
   if (command === 'serve' && positionals.length === 1) {
     await import('../daemon/main.mjs');
     return;
+  }
+  if (command === 'self-update' && positionals.length === 2) {
+    const path='system/self-update';
+    if (action==='status') return output(await request(store,path+'/status'));
+    if (action==='check') return output(await request(store,path+'/check','POST',{}));
+    if (!values.yes) throw new Error('请加 --yes 确认更新期间控制台与托管应用会暂时断开');
+    if (action==='apply') return output(await request(store,path+'/apply','POST',{
+      confirmRestart:true,...(values['source-path'] ? {sourcePath:values['source-path'],sha256:values.sha256} : {version:values.version}),
+    }));
+    if (action==='rollback') {
+      const current=await request(store,path+'/status');
+      if (!current.previous) throw new Error('没有可回滚版本');
+      return output(await request(store,path+'/rollback','POST',{targetRelease:current.previous.releaseHash,confirmRestart:true}));
+    }
+    throw new Error('未知的应用中心更新操作');
   }
   if (command === 'list' && positionals.length === 1) {
     const apps = (await request(store, 'apps')).apps;

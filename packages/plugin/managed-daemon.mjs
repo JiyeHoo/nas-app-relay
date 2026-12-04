@@ -75,13 +75,19 @@ export function managedDaemon(root, {
         if (owned === record) owned = null
         resolve()
         if (epoch !== generation || phase === 'external') return
+        if (record.selfUpdate) {
+          failures = 0
+          retryTimer = setTimeout(() => { void launch(epoch) }, 100)
+          return
+        }
         if (record.readyAt && Date.now() - record.readyAt >= 60000) failures = 0
         retry(epoch)
       }))
       child.on('error', () => log?.warn?.('控制台子进程启动或通信失败'))
       child.on('message', message => {
         if (epoch !== generation || owned !== record || record.terminating) return
-        if (message?.type === 'relay-ready') {
+        if (message?.type === 'relay-self-update-restart') record.selfUpdate = true
+        else if (message?.type === 'relay-ready') {
           clearTimeout(record.readyTimer)
           record.readyAt = Date.now()
           phase = 'ready'

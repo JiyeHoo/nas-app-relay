@@ -145,6 +145,7 @@ export function createProxy(isActive, getBridgeKey) {
   async function forward(req, res, target) {
     const { app, deployment, path, upstream, mount } = target
     const headers = upstreamHeaders(req.headers, deployment.authority, app)
+    if (!app && target.pluginHash) headers['x-relay-plugin-hash']=target.pluginHash
     const abort = new AbortController()
     res.once('close', () => { if (!res.writableFinished) abort.abort() })
     if (app) monitor(streams, res, target)

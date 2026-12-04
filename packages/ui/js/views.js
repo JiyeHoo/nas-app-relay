@@ -3,6 +3,8 @@ import { guideView } from './guide.js'
 import { settingsPanel } from './storage-settings.js'
 import { storeInstances, storeInstanceStatus, storeManageAction, storeOpenLink, storeTaskStatus, storeUpdateButton, storeUpdateState } from './store-apps.js'
 
+import { consoleUpdateCard } from './console-update.js'
+
 export const pages = {
   apps: ['我的应用', '查看运行状态，打开你的应用。', '我的应用'],
   library: ['迅雷 NAS 应用商店', '安装新工具，或接入已有网页。', '应用商店'],
@@ -294,7 +296,7 @@ export function networkSettings(state) {
 }
 
 function settingsView(state) {
-  return settingsPanel(state) + networkSettings(state)
+  return settingsPanel(state) + consoleUpdateCard(state) + networkSettings(state)
 }
 
 export const views = { apps: appsView, library: libraryView, routes: routesView, guide: guideView, settings: settingsView }

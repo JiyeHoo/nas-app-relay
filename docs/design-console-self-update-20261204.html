@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>迅雷 NAS 应用中心 · 本体更新交互原型</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg-canvas: #f2f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f6f8fb;
+      --bg-sidebar: #f8fafc;
+      --bg-hover: #edf2f7;
+      --bg-active: #e4f5f2;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #5b697d;
+
+      --border-subtle: #dfe6ef;
+      --border-strong: #c7d2e0;
+
+      --brand: #0a7a71;
+      --brand-hover: #08635c;
+      --brand-soft: #e4f5f2;
+      --brand-text: #08635c;
+
+      --btn-dark: #111827;
+      --btn-dark-hover: #1f2937;
+      --btn-dark-text: #ffffff;
+
+      --ok-bg: #e3f7ef;
+      --ok-text: #046c4e;
+      --warn-bg: #fef3dc;
+      --warn-line: #eac67d;
+      --warn-text: #92400e;
+      --err-bg: #fdeaea;
+      --err-line: #e9b1b1;
+      --err-text: #b91c1c;
+      --info-bg: #e8f4fd;
+      --info-line: #b6d8f2;
+      --info-text: #075985;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-overlay: 0 20px 56px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #0b111a;
+      --bg-surface: #131c29;
+      --bg-subtle: #182334;
+      --bg-sidebar: #0f1723;
+      --bg-hover: #1d2a3d;
+      --bg-active: #123635;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --border-subtle: #243247;
+      --border-strong: #334663;
+
+      --brand: #0f9b8e;
+      --brand-hover: #0d8277;
+      --brand-soft: #123635;
+      --brand-text: #5eead4;
+
+      --btn-dark: #f1f5f9;
+      --btn-dark-hover: #e2e8f0;
+      --btn-dark-text: #0f172a;
+
+      --ok-bg: #0f3328;
+      --ok-text: #6ee7b7;
+      --warn-bg: #362811;
+      --warn-line: #6b4d1d;
+      --warn-text: #fcd34d;
+      --err-bg: #39191c;
+      --err-line: #6f2e34;
+      --err-text: #fca5a5;
+      --info-bg: #122c42;
+      --info-line: #234d70;
+      --info-text: #7dd3fc;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--brand-soft); color: var(--brand-text); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    h1 { font-size: 1.375rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.02em; }
+    h2 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; letter-spacing: -0.015em; }
+    h3 { font-size: 0.9375rem; font-weight: 650; line-height: 1.4; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    button:disabled { cursor: not-allowed; opacity: 0.52; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Prototype Scenario Strip */
+    .proto-strip {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.8125rem;
+    }
+    .proto-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .proto-tag {
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: #1e3a3a;
+      color: #5eead4;
+      font-size: 0.75rem;
+      font-weight: 650;
+    }
+    .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .proto-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.8125rem;
+    }
+    .proto-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .proto-btn:hover { background: #334155; }
+
+    /* App Shell (Matches nas-app-relay V3) */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: calc(100vh - 44px);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 44px;
+      height: calc(100dvh - 44px);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      padding: 18px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 8px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex: 0 0 34px;
+    }
+    .brand-name b { display: block; font-size: 0.9375rem; font-weight: 700; line-height: 1.25; }
+    .brand-name span { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; }
+
+    .nav-list { display: grid; gap: 4px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 550;
+      text-align: left;
+      transition: background 160ms var(--ease), color 160ms var(--ease);
+    }
+    .nav-item svg { width: 18px; height: 18px; flex: 0 0 18px; }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item[aria-current="page"] { background: var(--bg-active); color: var(--brand-text); font-weight: 650; }
+    .nav-badge {
+      margin-left: auto;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-dot {
+      margin-left: auto;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 650;
+    }
+    .nav-dot.warn { background: #d97706; }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 8px;
+    }
+    .disk-mini {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+      display: grid;
+      gap: 3px;
+    }
+    .disk-mini:hover { border-color: var(--border-strong); }
+    .disk-mini strong { font-size: 0.8125rem; }
+    .disk-mini span { font-size: 0.75rem; color: var(--text-muted); }
+
+    .version-anchor {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      transition: background 150ms var(--ease);
+    }
+    .version-anchor:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* Main Column */
+    .main-col { min-width: 0; display: flex; flex-direction: column; }
+
+    .topbar {
+      position: sticky;
+      top: 44px;
+      z-index: 20;
+      min-height: 60px;
+      padding: 10px 24px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Topbar Update Pill */
+    .update-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand);
+      color: var(--brand-text);
+      font-size: 0.8125rem;
+      font-weight: 650;
+      transition: background 160ms var(--ease), transform 160ms var(--ease);
+    }
+    .update-pill:hover { background: var(--brand); color: #ffffff; }
+    .update-pill.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-line);
+      color: var(--warn-text);
+    }
+    .update-pill.warn:hover { background: #d97706; border-color: #d97706; color: #ffffff; }
+    .update-pill.err {
+      background: var(--err-bg);
+      border-color: var(--err-line);
+      color: var(--err-text);
+    }
+    .update-pill svg { width: 15px; height: 15px; flex: 0 0 15px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .btn svg { width: 15px; height: 15px; flex: 0 0 15px; }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn.primary {
+      background: var(--btn-dark);
+      border-color: var(--btn-dark);
+      color: var(--btn-dark-text);
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--btn-dark-hover); border-color: var(--btn-dark-hover); }
+    .btn.brand {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .btn.brand:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+    .btn.soft { background: var(--bg-subtle); border-color: var(--border-subtle); }
+    .btn.danger { color: var(--err-text); border-color: var(--err-line); }
+    .btn.danger:hover:not(:disabled) { background: var(--err-bg); }
+    .btn.sm { min-height: 31px; padding: 4px 10px; font-size: 0.75rem; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .chip.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .chip.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .chip.err { background: var(--err-bg); color: var(--err-text); }
+    .chip.info { background: var(--info-bg); color: var(--info-text); }
+    .chip.brand { background: var(--brand-soft); color: var(--brand-text); }
+
+    .workspace {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 24px 72px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    /* Flat Sheets (Single elevation — border only) */
+    .sheet {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .sheet-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sheet-body { padding: 18px 20px; display: grid; gap: 16px; }
+    .sheet-sub { font-size: 0.8125rem; color: var(--text-muted); margin-top: 3px; }
+
+    .banner {
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .banner.brand { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-text); }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-text); }
+    .banner.err { background: var(--err-bg); border-color: var(--err-line); color: var(--err-text); }
+    .banner.info { background: var(--info-bg); border-color: var(--info-line); color: var(--info-text); }
+    .banner-copy { display: grid; gap: 3px; max-width: 72ch; }
+    .banner-copy p { font-size: 0.8125rem; color: inherit; opacity: 0.92; }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* App Cards Grid (Home & Store) */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .app-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      align-content: space-between;
+    }
+    .app-tile-head { display: flex; align-items: center; gap: 12px; }
+    .app-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--brand-text);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      flex: 0 0 42px;
+    }
+    .app-tile-head h2 { font-size: 0.9375rem; font-weight: 650; line-height: 1.4; }
+    .app-tile p { font-size: 0.8125rem; color: var(--text-secondary); }
+    .app-tile-foot {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Key-Value & Toggle Rows (No nested cards!) */
+    .kv-list { display: grid; }
+    .kv-row {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .kv-row:first-child { padding-top: 0; }
+    .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .kv-label { display: grid; gap: 2px; }
+    .kv-label strong { font-size: 0.875rem; font-weight: 600; }
+    .kv-label span { font-size: 0.8125rem; color: var(--text-muted); }
+
+    .switch-btn {
+      width: 44px;
+      height: 24px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      position: relative;
+      transition: background 180ms var(--ease);
+      flex: 0 0 44px;
+    }
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 180ms var(--ease);
+    }
+    .switch-btn[aria-checked="true"] { background: var(--brand); }
+    .switch-btn[aria-checked="true"]::after { transform: translateX(20px); }
+
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .field { display: grid; gap: 5px; }
+    .field label { font-size: 0.8125rem; font-weight: 600; }
+    .input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+    }
+    .field-hint { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Release Highlights List */
+    .bullet-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.875rem; color: var(--text-secondary); }
+
+    /* Stepper inside Drawer */
+    .step-list { display: grid; gap: 8px; }
+    .step-row {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8125rem;
+    }
+    .step-row.active { background: var(--brand-soft); color: var(--brand-text); }
+    .step-row.err { background: var(--err-bg); color: var(--err-text); }
+    .progress-bar { height: 7px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--brand); border-radius: 99px; transition: width 240ms var(--ease); }
+
+    /* Right Slide-Over Drawer (Matches V3 drawer) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 50;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 55;
+      width: min(500px, 100vw);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-overlay);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 220ms var(--ease);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile Bottom Tabbar */
+    .mobile-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .mobile-tab {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      position: relative;
+    }
+    .mobile-tab[aria-current="page"] { color: var(--brand-text); background: var(--brand-soft); font-weight: 650; }
+    .mobile-tab svg { width: 18px; height: 18px; }
+    .mobile-dot {
+      position: absolute;
+      top: 5px;
+      right: calc(50% - 16px);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+    }
+    .mobile-dot.warn { background: #d97706; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      z-index: 70;
+      max-width: min(400px, calc(100vw - 32px));
+      padding: 11px 15px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.8125rem;
+      box-shadow: var(--shadow-overlay);
+    }
+
+    @media (max-width: 960px) {
+      .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .proto-strip { padding: 8px 12px; }
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { display: none; }
+      .topbar { top: 0; padding: 10px 14px; }
+      .workspace { padding: 14px 14px 86px; }
+      .app-grid, .field-grid { grid-template-columns: minmax(0, 1fr); }
+      .mobile-bar { display: grid; }
+      .toast { bottom: 78px; right: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Prototype Control Bar -->
+  <div class="proto-strip" role="region" aria-label="原型场景控制器">
+    <div class="proto-left">
+      <span class="proto-tag">本体更新交互原型</span>
+      <span>默认关闭自动安装 · 模拟所有切换、重载与自动回滚状态</span>
+    </div>
+    <div class="proto-controls">
+      <label for="scenario-select" style="font-size:0.75rem;color:#cbd5e1">模拟状态：</label>
+      <select class="proto-select" id="scenario-select">
+        <option value="available_daemon">发现新版 v3.3.0（仅重启控制台）</option>
+        <option value="available_gateway">发现新版 v3.4.0（含插件 · 需重载 Gateway）</option>
+        <option value="blocked_busy">发现新版，但有运行中应用任务阻塞</option>
+        <option value="pending_reload">已切至 v3.4.0 · 待重载 OpenClaw Gateway</option>
+        <option value="rolled_back">启动失败 · 看门狗已自动回滚 v3.2.1</option>
+        <option value="up_to_date">已是最新版本 v3.3.0（支持回滚 v3.2.1）</option>
+        <option value="check_failed">网络离线 / GitHub 超时（支持离线包更新）</option>
+      </select>
+      <button type="button" class="proto-btn" id="btn-toggle-theme">切换深色/浅色</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
+            <rect x="3" y="3.5" width="14" height="5" rx="1.5"/>
+            <rect x="3" y="11.5" width="14" height="5" rx="1.5"/>
+            <path d="M6 6h.01M6 14h.01"/>
+          </svg>
+        </div>
+        <div class="brand-name">
+          <b>迅雷 NAS 应用中心</b>
+          <span><i class="live-dot"></i>NE200 已连接</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="功能导航">
+        <button type="button" class="nav-item" data-page="apps" aria-current="page">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/>
+            <rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>
+          </svg>
+          <span>我的应用</span>
+          <span class="nav-badge">3</span>
+        </button>
+        <button type="button" class="nav-item" data-page="store">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M3.5 7.5 5 3.5h10l1.5 4M3.5 7.5h13v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-8Z"/>
+          </svg>
+          <span>应用商店</span>
+        </button>
+        <button type="button" class="nav-item" data-page="settings">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="10" cy="10" r="3"/>
+            <path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.1 5.1l1.4 1.4M13.5 13.5l1.4 1.4M14.9 5.1l-1.4 1.4M6.5 13.5l-1.4 1.4"/>
+          </svg>
+          <span>存储与设置</span>
+          <span class="nav-dot" id="sidebar-settings-dot" hidden>新</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="disk-mini" data-page="settings">
+          <strong>机械硬盘 · 共享数据盘</strong>
+          <span class="tnum">可用 1.82 TB / 共 3.64 TB</span>
+        </button>
+        <button type="button" class="version-anchor" id="btn-sidebar-version">
+          <span class="mono" id="sidebar-version-text">v3.2.1</span>
+          <span id="sidebar-version-hint">检查更新</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <h1 id="page-title">我的应用</h1>
+        <div class="topbar-right">
+          <button type="button" class="update-pill" id="topbar-update-pill" hidden>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M10 14V5m0 0-3.5 3.5M10 5l3.5 3.5M4 16h12"/>
+            </svg>
+            <span id="topbar-update-label">有新版 v3.3.0</span>
+          </button>
+          <button type="button" class="btn soft" id="btn-tasks-pill">安装进度</button>
+          <button type="button" class="btn brand" data-page="store">安装新应用</button>
+        </div>
+      </header>
+
+      <main class="workspace" id="workspace"></main>
+
+      <nav class="mobile-bar" aria-label="移动端导航">
+        <button type="button" class="mobile-tab" data-page="apps" aria-current="page">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+          <span>应用</span>
+        </button>
+        <button type="button" class="mobile-tab" data-page="store">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 7.5 5 3.5h10l1.5 4M3.5 7.5h13v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-8Z"/></svg>
+          <span>商店</span>
+        </button>
+        <button type="button" class="mobile-tab" data-page="settings">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2"/></svg>
+          <span>设置</span>
+          <span class="mobile-dot" id="mobile-settings-dot" hidden></span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Right Update Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true"></aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+  (() => {
+    const state = {
+      page: 'apps',
+      theme: 'light',
+      drawerOpen: false,
+      drawerMode: 'update', // 'update' | 'offline' | 'rollback'
+      currentVersion: '3.2.1',
+      currentReleaseHash: 'db7bb67a9f10c3e2',
+      previousVersion: '3.2.0',
+      previousReleaseHash: '50f0ef64c1208b19',
+      gatewayPluginAligned: true,
+      managedByGateway: true,
+
+      checkEnabled: true,
+      autoInstall: false, // Locked false by default decision
+      skippedVersion: '',
+      mirrorPrefix: 'https://gh-proxy.example.net',
+      lastCheckedAt: '今天 17:08',
+
+      // Update machine state
+      status: 'update_available', // up_to_date | checking | update_available | blocked_busy | applying | pending_gateway_reload | rolled_back | check_failed
+      busyTaskName: '',
+      target: null,
+      applyStep: 0,
+      applyFailedReason: '',
+      applyLog: []
+    };
+
+    const releases = {
+      '3.3.0': {
+        version: '3.3.0',
+        tag: 'v3.3.0',
+        releasedAt: '2026-12-05',
+        sizeLabel: '284 KiB',
+        sha256: 'c4a9e81f203d7b64a01e529d7f04c9a18e23f0192b5544cc118820fa91cd308b',
+        restartScope: 'daemon-only',
+        summary: '控制台本体更新提醒、安全切版与失败自动回滚。',
+        highlights: [
+          '顶栏与设置页增加本体更新提醒，默认关闭自动安装',
+          '仅改动控制台与守护进程，无需重载 OpenClaw Gateway',
+          '内置看门狗 30 秒健康探测，启动失败自动回滚至上一版本'
+        ]
+      },
+      '3.4.0': {
+        version: '3.4.0',
+        tag: 'v3.4.0',
+        releasedAt: '2026-12-12',
+        sizeLabel: '296 KiB',
+        sha256: '9b22d7a40f8c1130e8a165d490a3c7e2f4b1803977ae126c9d03f821aa77412e',
+        restartScope: 'gateway-required',
+        summary: '新增 OpenClaw 插件零退避重启 IPC 与更细粒度的连接诊断。',
+        highlights: [
+          'OpenClaw 插件新增零退避平滑重启信号，缩短升级断连时间',
+          '本版包含 packages/plugin 改动，切换后需在迅雷私有云重载一次 Gateway',
+          '控制台与托管应用数据、密钥、共享盘文件完整保留'
+        ]
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.hidden = true; }, 3400);
+    }
+
+    function applyScenario(key) {
+      state.skippedVersion = '';
+      state.applyStep = 0;
+      state.applyFailedReason = '';
+      state.busyTaskName = '';
+      state.drawerMode = 'update';
+
+      if (key === 'available_daemon') {
+        state.currentVersion = '3.2.1';
+        state.previousVersion = '3.2.0';
+        state.gatewayPluginAligned = true;
+        state.status = 'update_available';
+        state.target = releases['3.3.0'];
+      } else if (key === 'available_gateway') {
+        state.currentVersion = '3.3.0';
+        state.previousVersion = '3.2.1';
+        state.gatewayPluginAligned = true;
+        state.status = 'update_available';
+        state.target = releases['3.4.0'];
+      } else if (key === 'blocked_busy') {
+        state.currentVersion = '3.2.1';
+        state.previousVersion = '3.2.0';
+        state.gatewayPluginAligned = true;
+        state.status = 'blocked_busy';
+        state.busyTaskName = 'EasyNVR 摄像头与录像 · 正在升级至 v1.2.1';
+        state.target = releases['3.3.0'];
+      } else if (key === 'pending_reload') {
+        state.currentVersion = '3.4.0';
+        state.previousVersion = '3.3.0';
+        state.gatewayPluginAligned = false;
+        state.status = 'pending_gateway_reload';
+        state.target = releases['3.4.0'];
+      } else if (key === 'rolled_back') {
+        state.currentVersion = '3.2.1';
+        state.previousVersion = '3.2.0';
+        state.gatewayPluginAligned = true;
+        state.status = 'rolled_back';
+        state.target = releases['3.3.0'];
+        state.applyFailedReason = '新版本守护进程在 30 秒内未通过健康探针（退出码 1），看门狗已将 current 与 openclaw.json 自动回滚至 v3.2.1。';
+      } else if (key === 'up_to_date') {
+        state.currentVersion = '3.3.0';
+        state.previousVersion = '3.2.1';
+        state.gatewayPluginAligned = true;
+        state.status = 'up_to_date';
+        state.target = null;
+      } else if (key === 'check_failed') {
+        state.currentVersion = '3.2.1';
+        state.previousVersion = '3.2.0';
+        state.gatewayPluginAligned = true;
+        state.status = 'check_failed';
+        state.target = null;
+      }
+      render();
+    }
+
+    function openDrawer(mode = 'update') {
+      state.drawerMode = mode;
+      state.drawerOpen = true;
+      $('drawer-backdrop').hidden = false;
+      $('drawer').classList.add('open');
+      $('drawer').setAttribute('aria-hidden', 'false');
+      renderDrawer();
+    }
+
+    function closeDrawer() {
+      state.drawerOpen = false;
+      $('drawer-backdrop').hidden = true;
+      $('drawer').classList.remove('open');
+      $('drawer').setAttribute('aria-hidden', 'true');
+    }
+
+    function renderChrome() {
+      document.querySelectorAll('[data-page]').forEach(el => {
+        if (el.dataset.page === state.page) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+      });
+      $('page-title').textContent = { apps: '我的应用', store: '应用商店', settings: '存储与设置' }[state.page];
+
+      // Topbar Update Pill & Sidebar Indicator
+      const pill = $('topbar-update-pill');
+      const pillLabel = $('topbar-update-label');
+      const sideDot = $('sidebar-settings-dot');
+      const mobDot = $('mobile-settings-dot');
+      const sideVer = $('sidebar-version-text');
+      const sideHint = $('sidebar-version-hint');
+
+      sideVer.textContent = 'v' + state.currentVersion;
+      pill.className = 'update-pill';
+      sideDot.className = 'nav-dot';
+      mobDot.className = 'mobile-dot';
+
+      const isSkipped = state.target && state.skippedVersion === state.target.version;
+      if ((state.status === 'update_available' || state.status === 'blocked_busy') && !isSkipped) {
+        pill.hidden = false;
+        pillLabel.textContent = '有新版 v' + state.target.version;
+        sideDot.hidden = false;
+        sideDot.textContent = '新';
+        mobDot.hidden = false;
+        sideHint.textContent = '可更新至 v' + state.target.version;
+      } else if (state.status === 'pending_gateway_reload') {
+        pill.hidden = false;
+        pill.classList.add('warn');
+        pillLabel.textContent = '待重载网关';
+        sideDot.hidden = false;
+        sideDot.classList.add('warn');
+        sideDot.textContent = '待';
+        mobDot.hidden = false;
+        mobDot.classList.add('warn');
+        sideHint.textContent = '插件待重载';
+      } else if (state.status === 'rolled_back') {
+        pill.hidden = false;
+        pill.classList.add('err');
+        pillLabel.textContent = '更新已自动回滚';
+        sideDot.hidden = false;
+        sideDot.classList.add('warn');
+        sideDot.textContent = '回';
+        mobDot.hidden = false;
+        mobDot.classList.add('warn');
+        sideHint.textContent = '已恢复 v' + state.currentVersion;
+      } else if (state.status === 'applying') {
+        pill.hidden = false;
+        pillLabel.textContent = '正在更新…';
+        sideDot.hidden = true;
+        mobDot.hidden = true;
+        sideHint.textContent = '切换中…';
+      } else {
+        pill.hidden = true;
+        sideDot.hidden = true;
+        mobDot.hidden = true;
+        sideHint.textContent = isSkipped ? '已忽略 v' + state.skippedVersion : '已是最新';
+      }
+
+      $('btn-tasks-pill').textContent = state.status === 'blocked_busy' ? '安装进度 · 1 项运行中' : '安装进度';
+    }
+
+    function renderWorkspace() {
+      const ws = $('workspace');
+      if (state.page === 'apps') {
+        const notice = state.status === 'pending_gateway_reload'
+          ? `<div class="banner warn">
+               <div class="banner-copy">
+                 <strong>应用中心已更新至 v${esc(state.currentVersion)}，还需重载一次 OpenClaw Gateway</strong>
+                 <p>本版包含插件更新。现有应用可正常打开，在迅雷私有云暂停并恢复 OpenClaw 后全部新插件能力即对齐生效。</p>
+               </div>
+               <div class="actions"><button type="button" class="btn sm primary" id="home-open-update">查看重载步骤</button></div>
+             </div>`
+          : state.status === 'rolled_back'
+            ? `<div class="banner err">
+                 <div class="banner-copy">
+                   <strong>更新至 v${esc(state.target.version)} 未通过健康检查，已自动回滚至 v${esc(state.currentVersion)}</strong>
+                   <p>你的所有已安装应用、路由与共享盘数据均未受影响。</p>
+                 </div>
+                 <div class="actions"><button type="button" class="btn sm" id="home-open-update">查看回滚详情</button></div>
+               </div>`
+            : '';
+
+        ws.innerHTML = `
+          ${notice}
+          <div class="app-grid">
+            <article class="app-tile">
+              <div class="app-tile-head">
+                <div class="app-logo">DSH</div>
+                <div><h2>DeepSeek Harness</h2><span class="chip ok">运行中 · v0.9.4</span></div>
+              </div>
+              <p>独立工作区位于机械硬盘，电脑与手机迅雷私有云入口均已开启。</p>
+              <div class="app-tile-foot"><span class="mono" style="color:var(--text-muted)">/openclaw/apps/dsh/</span><button type="button" class="btn sm primary">打开</button></div>
+            </article>
+            <article class="app-tile">
+              <div class="app-tile-head">
+                <div class="app-logo">NVR</div>
+                <div><h2>EasyNVR 摄像头与录像</h2><span class="chip ${state.status === 'blocked_busy' ? 'warn' : 'ok'}">${state.status === 'blocked_busy' ? '正在升级 v1.2.1' : '运行中 · v1.2.1'}</span></div>
+              </div>
+              <p>机械硬盘持续录像与按日回放；本体更新前会自动检查是否有进行中的升级任务。</p>
+              <div class="app-tile-foot"><span class="mono" style="color:var(--text-muted)">/openclaw/apps/nvr/</span><button type="button" class="btn sm primary">打开</button></div>
+            </article>
+            <article class="app-tile">
+              <div class="app-tile-head">
+                <div class="app-logo">FB</div>
+                <div><h2>FileBrowser 文件管理</h2><span class="chip ok">运行中 · v2.31.2</span></div>
+              </div>
+              <p>直接浏览共享数据盘文档与照片。更新控制台本体不会删除任何应用数据。</p>
+              <div class="app-tile-foot"><span class="mono" style="color:var(--text-muted)">/openclaw/apps/files/</span><button type="button" class="btn sm primary">打开</button></div>
+            </article>
+          </div>
+        `;
+        if ($('home-open-update')) $('home-open-update').onclick = () => openDrawer('update');
+      } else if (state.page === 'store') {
+        ws.innerHTML = `
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>NAS App Relay 社区应用商店</h2>
+                <p class="sheet-sub">一次刷新同时同步应用目录（apps[]）与控制台本体元数据（platform.console）；本体不会混入下方普通应用列表。</p>
+              </div>
+              <div class="actions">
+                <span class="chip ok">已同步 · ${esc(state.lastCheckedAt)}</span>
+                <button type="button" class="btn sm" id="btn-store-refresh">刷新商店并检查本体更新</button>
+              </div>
+            </div>
+            <div class="sheet-body">
+              <div class="app-grid">
+                <article class="app-tile">
+                  <div class="app-tile-head"><div class="app-logo">NVR</div><div><h3>EasyNVR 摄像头与录像</h3><span class="chip ok">已安装 · v1.2.1</span></div></div>
+                  <p>接入米家摄像头，看直播、抓拍、机械硬盘录像与回放。</p>
+                  <div class="app-tile-foot"><span style="font-size:0.75rem;color:var(--text-muted)">普通应用通道</span><button type="button" class="btn sm soft">管理</button></div>
+                </article>
+                <article class="app-tile">
+                  <div class="app-tile-head"><div class="app-logo">TV</div><div><h3>电视直播订阅</h3><span class="chip brand">可一键安装 · v1.0.2</span></div></div>
+                  <p>局域网网页播放与频道收藏管理，支持 ARM64 / x64。</p>
+                  <div class="app-tile-foot"><span style="font-size:0.75rem;color:var(--text-muted)">普通应用通道</span><button type="button" class="btn sm brand">获取</button></div>
+                </article>
+                <article class="app-tile">
+                  <div class="app-tile-head"><div class="app-logo">XR</div><div><h3>Xray 代理节点</h3><span class="chip brand">可一键安装 · v2.0.4</span></div></div>
+                  <p>NAS 端节点测速与连通性检测，适配电脑与手机。</p>
+                  <div class="app-tile-foot"><span style="font-size:0.75rem;color:var(--text-muted)">普通应用通道</span><button type="button" class="btn sm brand">获取</button></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        `;
+        $('btn-store-refresh').onclick = () => {
+          state.lastCheckedAt = '刚刚';
+          toast('已从 JiyeHoo/nas-app-store/main/index.json 同步应用目录与 platform.console');
+          render();
+        };
+      } else {
+        // Settings page with dedicated Self-Update Card
+        const isSkipped = state.target && state.skippedVersion === state.target.version;
+        let statusBanner = '';
+        if (state.status === 'update_available') {
+          statusBanner = `
+            <div class="banner brand">
+              <div class="banner-copy">
+                <strong>发现新版本 v${esc(state.target.version)}（发布于 ${esc(state.target.releasedAt)} · ${esc(state.target.sizeLabel)}）${isSkipped ? ' · 已忽略顶栏提醒' : ''}</strong>
+                <p>${esc(state.target.summary)} ${state.target.restartScope === 'gateway-required' ? '本版含 OpenClaw 插件更新，切换后需重载 Gateway。' : '仅重启控制台与托管应用，无需重载 Gateway。'}</p>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn primary sm" id="set-open-update">查看更新并安装</button>
+                ${isSkipped ? '<button type="button" class="btn sm" id="set-unskip">恢复提醒</button>' : ''}
+              </div>
+            </div>`;
+        } else if (state.status === 'pending_gateway_reload') {
+          statusBanner = `
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>控制台已运行 v${esc(state.currentVersion)}，但 OpenClaw 插件待重载对齐</strong>
+                <p>在迅雷私有云进入「OpenClaw → 配置调整 → 服务管理」，暂停后点击「恢复运行」即可完成对齐。</p>
+              </div>
+              <div class="actions"><button type="button" class="btn primary sm" id="set-open-update">查看指引</button></div>
+            </div>`;
+        } else if (state.status === 'rolled_back') {
+          statusBanner = `
+            <div class="banner err">
+              <div class="banner-copy">
+                <strong>最近一次更新（v${esc(state.target.version)}）启动失败，已自动回滚至 v${esc(state.currentVersion)}</strong>
+                <p>${esc(state.applyFailedReason)}</p>
+              </div>
+              <div class="actions"><button type="button" class="btn sm" id="set-open-update">查看诊断与重试</button></div>
+            </div>`;
+        } else if (state.status === 'check_failed') {
+          statusBanner = `
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>暂时无法连接 GitHub 检查本体更新</strong>
+                <p>请检查下方「GitHub 下载加速前缀」，或直接使用本地已校验的离线安装包更新。</p>
+              </div>
+              <div class="actions"><button type="button" class="btn sm" id="set-open-offline">离线包更新</button></div>
+            </div>`;
+        } else if (state.status === 'blocked_busy') {
+          statusBanner = `
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>发现新版 v${esc(state.target.version)}，但当前有应用操作正在执行</strong>
+                <p>阻塞任务：${esc(state.busyTaskName)}。等待该任务完成后即可发起本体更新。</p>
+              </div>
+              <div class="actions"><button type="button" class="btn sm" id="set-open-update">查看状态</button></div>
+            </div>`;
+        }
+
+        ws.innerHTML = `
+          <section class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>应用中心版本与更新</h2>
+                <p class="sheet-sub">复用当前应用商店源的 <span class="mono">platform.console</span> 与 GitHub 加速前缀；所有更新包强制校验 SHA-256。</p>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn sm" id="btn-check-now">立即检查更新</button>
+                <button type="button" class="btn sm soft" id="btn-open-offline">离线包更新</button>
+              </div>
+            </div>
+            <div class="sheet-body">
+              ${statusBanner}
+              <div class="kv-list">
+                <div class="kv-row">
+                  <div class="kv-label">
+                    <strong>当前运行版本</strong>
+                    <span>发行目录 <span class="mono">console-releases/${esc(state.currentReleaseHash)}…</span> · 上次检查：${esc(state.lastCheckedAt)}</span>
+                  </div>
+                  <div class="actions">
+                    <span class="chip ok mono">v${esc(state.currentVersion)}</span>
+                    <span class="chip ${state.gatewayPluginAligned ? 'ok' : 'warn'}">${state.gatewayPluginAligned ? 'OpenClaw 插件已对齐' : '插件待重载 Gateway'}</span>
+                  </div>
+                </div>
+                <div class="kv-row">
+                  <div class="kv-label">
+                    <strong>守护进程托管方式</strong>
+                    <span>由 OpenClaw Gateway 自动拉起 <span class="mono">current/packages/daemon/main.mjs</span></span>
+                  </div>
+                  <span class="chip info">Gateway 托管</span>
+                </div>
+                <div class="kv-row">
+                  <div class="kv-label">
+                    <strong>自动检查更新（仅提醒，不安装）</strong>
+                    <span>启动后延迟检查，每 12 小时带 ETag 静默检查一次新版</span>
+                  </div>
+                  <button type="button" class="switch-btn" role="switch" id="sw-auto-check" aria-checked="${state.checkEnabled}" aria-label="自动检查更新"></button>
+                </div>
+                <div class="kv-row">
+                  <div class="kv-label">
+                    <strong>自动安装更新（默认关闭）</strong>
+                    <span>为避免在操作 DSH 或录像时意外断开控制台与托管应用，当前版本仅支持本人手动确认后更新</span>
+                  </div>
+                  <div class="actions">
+                    <span class="chip">已关闭</span>
+                    <button type="button" class="switch-btn" role="switch" aria-checked="false" disabled aria-label="自动安装更新（默认关闭）"></button>
+                  </div>
+                </div>
+                <div class="kv-row">
+                  <div class="kv-label">
+                    <strong>保留的上一发行版本（支持一键回滚）</strong>
+                    <span><span class="mono">v${esc(state.previousVersion)}</span> · <span class="mono">console-releases/${esc(state.previousReleaseHash)}…</span>（保留最近 3 个版本，不清理运行中插件目录）</span>
+                  </div>
+                  <button type="button" class="btn sm danger" id="btn-open-rollback">回滚到 v${esc(state.previousVersion)}</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>应用商店与 GitHub 下载（与本体更新共用）</h2>
+                <p class="sheet-sub">本体更新清单与 GitHub Releases 制品自动复用此处的商店源和加速前缀。</p>
+              </div>
+            </div>
+            <div class="sheet-body">
+              <div class="field-grid">
+                <div class="field">
+                  <label for="in-registry">商店源地址</label>
+                  <input class="input mono" id="in-registry" value="https://raw.githubusercontent.com/JiyeHoo/nas-app-store/main/index.json" readonly>
+                  <span class="field-hint">同时提供 apps[] 与顶层 platform.console</span>
+                </div>
+                <div class="field">
+                  <label for="in-mirror">GitHub 下载加速前缀（选填）</label>
+                  <input class="input mono" id="in-mirror" value="${esc(state.mirrorPrefix)}">
+                  <span class="field-hint">优先走加速前缀，超时自动回退直连 GitHub</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+
+        if ($('set-open-update')) $('set-open-update').onclick = () => openDrawer('update');
+        if ($('set-open-offline')) $('set-open-offline').onclick = () => openDrawer('offline');
+        if ($('set-unskip')) $('set-unskip').onclick = () => { state.skippedVersion = ''; render(); toast('已恢复新版顶栏提醒'); };
+        $('btn-open-offline').onclick = () => openDrawer('offline');
+        $('btn-open-rollback').onclick = () => openDrawer('rollback');
+        $('sw-auto-check').onclick = () => {
+          state.checkEnabled = !state.checkEnabled;
+          render();
+          toast(state.checkEnabled ? '已开启自动检查更新（仅提醒，不自动安装）' : '已关闭定时检查，可随时手动点击检查');
+        };
+        $('btn-check-now').onclick = () => {
+          const btn = $('btn-check-now');
+          btn.disabled = true;
+          btn.textContent = '正在检查…';
+          setTimeout(() => {
+            state.lastCheckedAt = '刚刚';
+            if (state.status === 'check_failed') {
+              state.status = 'update_available';
+              state.target = releases['3.3.0'];
+              toast('检查完成：发现新版本 v3.3.0');
+            } else if (state.status === 'up_to_date') {
+              toast('当前已是最新版本 v' + state.currentVersion);
+            } else {
+              toast('已复核最新清单：存在可用版本 v' + (state.target?.version || state.currentVersion));
+            }
+            render();
+          }, 420);
+        };
+      }
+    }
+
+    function renderDrawer() {
+      const el = $('drawer');
+      if (!state.drawerOpen) return;
+
+      if (state.drawerMode === 'offline') {
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">离线安装包更新本体</h2>
+            <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="banner info">
+              <div class="banner-copy">
+                <strong>纯内网 NAS 兜底路径</strong>
+                <p>将从 GitHub Releases 下载的 <span class="mono">nas-app-relay-console-vX.Y.Z.tar.gz</span> 放入容器目录并填入官方 <span class="mono">SHA256SUMS</span> 中的摘要，服务端先完整校验再安全切版。</p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="off-path">容器内安装包绝对路径</label>
+              <input class="input mono" id="off-path" value="/tmp/nas-app-relay-console-v3.3.0.tar.gz">
+            </div>
+            <div class="field">
+              <label for="off-sha">官方 SHA-256 校验值（64 位小写十六进制）</label>
+              <input class="input mono" id="off-sha" value="${releases['3.3.0'].sha256}">
+              <span class="field-hint">若摘要不匹配或归档含路径穿越/软链，将在落盘前直接中止。</span>
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="btn" id="dr-cancel">返回</button>
+            <button type="button" class="btn primary" id="dr-run-offline">校验并离线更新至 v3.3.0</button>
+          </div>
+        `;
+        $('dr-close').onclick = closeDrawer;
+        $('dr-cancel').onclick = () => { state.drawerMode = 'update'; renderDrawer(); };
+        $('dr-run-offline').onclick = () => {
+          const sha = $('off-sha').value.trim();
+          if (!/^[a-f0-9]{64}$/.test(sha)) { toast('SHA-256 须为 64 位小写十六进制'); return; }
+          state.target = releases['3.3.0'];
+          state.drawerMode = 'update';
+          runSimulatedUpgrade(false);
+        };
+        return;
+      }
+
+      if (state.drawerMode === 'rollback') {
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">回滚应用中心到上一版本</h2>
+            <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>确认从 v${esc(state.currentVersion)} 回滚至 v${esc(state.previousVersion)}？</strong>
+                <p>将把 <span class="mono">current</span> 与插件路径切回上一发行目录 <span class="mono">console-releases/${esc(state.previousReleaseHash)}…</span>，并由看门狗重启控制台。已安装应用与数据不会丢失。</p>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><div class="kv-label"><strong>当前版本</strong></div><span class="mono">v${esc(state.currentVersion)}</span></div>
+              <div class="kv-row"><div class="kv-label"><strong>回滚目标</strong></div><span class="mono">v${esc(state.previousVersion)}</span></div>
+              <div class="kv-row"><div class="kv-label"><strong>预计短暂中断</strong></div><span>约 5 – 15 秒（页面自动重连）</span></div>
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="btn" id="dr-cancel">取消</button>
+            <button type="button" class="btn danger" id="dr-confirm-rollback">确认回滚至 v${esc(state.previousVersion)}</button>
+          </div>
+        `;
+        $('dr-close').onclick = closeDrawer;
+        $('dr-cancel').onclick = closeDrawer;
+        $('dr-confirm-rollback').onclick = () => {
+          const oldCur = state.currentVersion;
+          state.currentVersion = state.previousVersion;
+          state.previousVersion = oldCur;
+          state.gatewayPluginAligned = true;
+          state.status = 'update_available';
+          state.target = releases[oldCur] || releases['3.3.0'];
+          closeDrawer();
+          render();
+          toast('已安全回滚至 v' + state.currentVersion + ' 并通过健康检查');
+        };
+        return;
+      }
+
+      // Default Mode: Update Flow
+      const t = state.target;
+      if (state.status === 'applying') {
+        const steps = [
+          '下载发行包并通过 SHA-256 完整性校验',
+          '安全解压至 console-releases/<hash> 并核对依赖与版本',
+          '写入事务日志、原子切换 current 并校验 openclaw.json',
+          '脱离看门狗重启守护进程，前端自动重连探测新版本（30s 超时自动回滚）'
+        ];
+        const pct = Math.min(100, Math.round(((state.applyStep + 1) / steps.length) * 100));
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">正在更新至 v${esc(t.version)}</h2>
+            <span class="chip brand">请勿强行断电</span>
+          </div>
+          <div class="drawer-body">
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="step-list">
+              ${steps.map((label, idx) => `
+                <div class="step-row ${idx === state.applyStep ? 'active' : ''}">
+                  <span>${esc(label)}</span>
+                  <span class="chip ${idx < state.applyStep ? 'ok' : idx === state.applyStep ? 'brand' : ''}">${idx < state.applyStep ? '完成' : idx === state.applyStep ? '进行中' : '等待'}</span>
+                </div>
+              `).join('')}
+            </div>
+            <p style="font-size:0.8125rem;color:var(--text-muted)">${state.applyStep >= 3 ? '控制台正在切换，页面出现数秒连接重试属正常现象，新版本就绪后会自动刷新。' : '当前正在预演与校验，尚未切换运行中的服务。'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.status === 'pending_gateway_reload') {
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">控制台已更新 · 待重载 Gateway</h2>
+            <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>控制台与守护进程已切至 v${esc(state.currentVersion)}</strong>
+                <p>由于本版本包含 OpenClaw 插件改动，运行中的 Gateway 仍载着旧版插件代码。现有应用可正常使用，完成一次重载后即完全对齐。</p>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin-bottom:8px">NE200 一步重载指引</h3>
+              <ol class="bullet-list">
+                <li>打开手机「迅雷私有云」→ 进入「OpenClaw → 配置调整 → 服务管理」</li>
+                <li>点击「暂停」，等待 3 秒后点击「恢复运行」</li>
+                <li>等待 OpenClaw 页面恢复后回到本控制台，状态将自动变为「插件已对齐」</li>
+              </ol>
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="btn" id="dr-later">稍后重载</button>
+            <button type="button" class="btn brand" id="dr-sim-reloaded">模拟已完成 Gateway 重载</button>
+          </div>
+        `;
+        $('dr-close').onclick = closeDrawer;
+        $('dr-later').onclick = closeDrawer;
+        $('dr-sim-reloaded').onclick = () => {
+          state.gatewayPluginAligned = true;
+          state.status = 'up_to_date';
+          state.target = null;
+          closeDrawer();
+          render();
+          toast('检测到新插件哈希已上报，OpenClaw Gateway 插件已对齐 v' + state.currentVersion);
+        };
+        return;
+      }
+
+      if (state.status === 'rolled_back') {
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">更新失败 · 已自动回滚</h2>
+            <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="banner err">
+              <div class="banner-copy">
+                <strong>已自动恢复至 v${esc(state.currentVersion)}，现有服务未受影响</strong>
+                <p>${esc(state.applyFailedReason)}</p>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><div class="kv-label"><strong>目标版本</strong></div><span class="mono">v${esc(t.version)}</span></div>
+              <div class="kv-row"><div class="kv-label"><strong>失败阶段</strong></div><span>新版本启动健康探针（30s 超时）</span></div>
+              <div class="kv-row"><div class="kv-label"><strong>自动恢复动作</strong></div><span>已还原 current 软链、openclaw.json 备份并拉起旧守护进程</span></div>
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="btn soft" id="dr-offline">改用离线包更新</button>
+            <button type="button" class="btn primary" id="dr-retry">重新尝试更新至 v${esc(t.version)}</button>
+          </div>
+        `;
+        $('dr-close').onclick = closeDrawer;
+        $('dr-offline').onclick = () => { state.drawerMode = 'offline'; renderDrawer(); };
+        $('dr-retry').onclick = () => runSimulatedUpgrade(false);
+        return;
+      }
+
+      if (!t || state.status === 'up_to_date' || state.status === 'check_failed') {
+        el.innerHTML = `
+          <div class="drawer-head">
+            <h2 id="drawer-title">应用中心版本信息</h2>
+            <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+          </div>
+          <div class="drawer-body">
+            <div class="banner ${state.status === 'check_failed' ? 'warn' : ''}">
+              <div class="banner-copy">
+                <strong>${state.status === 'check_failed' ? '检查更新失败（无法连接 GitHub）' : '当前已是最新版本 v' + esc(state.currentVersion)}</strong>
+                <p>${state.status === 'check_failed' ? '可检查设置中的 GitHub 加速前缀，或直接使用离线安装包更新。' : '已开启 12 小时静默检查（自动安装默认关闭）。'}</p>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><div class="kv-label"><strong>当前版本</strong></div><span class="mono">v${esc(state.currentVersion)}</span></div>
+              <div class="kv-row"><div class="kv-label"><strong>可回滚版本</strong></div><span class="mono">v${esc(state.previousVersion)}</span></div>
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="btn soft" id="dr-offline">离线包更新</button>
+            <button type="button" class="btn danger" id="dr-go-rollback">回滚到 v${esc(state.previousVersion)}</button>
+          </div>
+        `;
+        $('dr-close').onclick = closeDrawer;
+        $('dr-offline').onclick = () => { state.drawerMode = 'offline'; renderDrawer(); };
+        $('dr-go-rollback').onclick = () => { state.drawerMode = 'rollback'; renderDrawer(); };
+        return;
+      }
+
+      // Update Available or Blocked Busy
+      const isGw = t.restartScope === 'gateway-required';
+      const busy = state.status === 'blocked_busy';
+      el.innerHTML = `
+        <div class="drawer-head">
+          <h2 id="drawer-title">应用中心本体更新</h2>
+          <button type="button" class="btn sm soft" id="dr-close">关闭</button>
+        </div>
+        <div class="drawer-body">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <h3 class="mono">v${esc(state.currentVersion)} → v${esc(t.version)}</h3>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">发布于 ${esc(t.releasedAt)} · ${esc(t.sizeLabel)} · SHA-256 强制核验</p>
+            </div>
+            <span class="chip ${isGw ? 'warn' : 'ok'}">${isGw ? '含插件 · 需重载 Gateway' : '仅重启控制台'}</span>
+          </div>
+
+          ${busy ? `
+            <div class="banner warn">
+              <div class="banner-copy">
+                <strong>暂时无法更新：有正在进行的应用任务</strong>
+                <p>${esc(state.busyTaskName)}。为防止冲突，请等任务完成后再执行本体更新。</p>
+              </div>
+            </div>` : `
+            <div class="banner ${isGw ? 'warn' : 'info'}">
+              <div class="banner-copy">
+                <strong>自动安装已默认关闭，确认后才会切换</strong>
+                <p>${isGw
+                  ? '切换控制台将短暂重启托管应用（约 5–15 秒），且完成后需在迅雷私有云重载一次 OpenClaw Gateway 使新插件生效。所有应用数据与密钥完整保留。'
+                  : '仅平滑重启控制台与托管应用（约 5–15 秒），不中断 OpenClaw 主服务。所有应用数据、配置与登录密钥完整保留。'}</p>
+              </div>
+            </div>`}
+
+          <div>
+            <h3 style="margin-bottom:8px">本次更新内容</h3>
+            <ul class="bullet-list">${t.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
+          </div>
+
+          <div class="kv-list">
+            <div class="kv-row"><div class="kv-label"><strong>前置环境核验</strong><span>Node >= 24.9.0 · 磁盘空间充足 · 锁空闲</span></div><span class="chip ${busy ? 'warn' : 'ok'}">${busy ? '有阻塞任务' : '已通过'}</span></div>
+            <div class="kv-row"><div class="kv-label"><strong>下载来源与加速</strong><span>GitHub Releases（优先走已配置的加速前缀）</span></div><span class="chip ok">已核验白名单</span></div>
+            <div class="kv-row"><div class="kv-label"><strong>失败保护</strong><span>30 秒健康探针失败自动回滚至 v${esc(state.currentVersion)}</span></div><span class="chip ok">已启用</span></div>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <button type="button" class="btn soft" id="dr-skip">忽略此版本</button>
+          <button type="button" class="btn" id="dr-later">稍后提醒</button>
+          <button type="button" class="btn danger" id="dr-sim-fail" ${busy ? 'disabled' : ''}>模拟失败并自动回滚</button>
+          <button type="button" class="btn brand" id="dr-apply" ${busy ? 'disabled' : ''}>确认并立即更新</button>
+        </div>
+      `;
+
+      $('dr-close').onclick = closeDrawer;
+      $('dr-later').onclick = () => { closeDrawer(); toast('已收起，顶栏将继续保留更新提示'); };
+      $('dr-skip').onclick = () => {
+        state.skippedVersion = t.version;
+        closeDrawer();
+        render();
+        toast('已忽略 v' + t.version + ' 提醒，后续可在「存储与设置」随时手动更新');
+      };
+      $('dr-apply').onclick = () => runSimulatedUpgrade(false);
+      $('dr-sim-fail').onclick = () => runSimulatedUpgrade(true);
+    }
+
+    function runSimulatedUpgrade(simulateCrash) {
+      const target = state.target;
+      state.status = 'applying';
+      state.applyStep = 0;
+      render();
+      renderDrawer();
+
+      let step = 0;
+      const timer = setInterval(() => {
+        step++;
+        if (step < 4) {
+          state.applyStep = step;
+          renderDrawer();
+          return;
+        }
+        clearInterval(timer);
+        if (simulateCrash) {
+          state.status = 'rolled_back';
+          state.applyFailedReason = `模拟注入：v${target.version} 启动健康探针超时（30s），看门狗已自动切回 current -> v${state.currentVersion} 并还原 openclaw.json 备份。`;
+          render();
+          renderDrawer();
+          toast('演练完成：更新失败并已自动回滚至 v' + state.currentVersion);
+          return;
+        }
+        state.previousVersion = state.currentVersion;
+        state.currentVersion = target.version;
+        if (target.restartScope === 'gateway-required') {
+          state.gatewayPluginAligned = false;
+          state.status = 'pending_gateway_reload';
+          render();
+          renderDrawer();
+          toast('控制台已更新至 v' + target.version + '，请按指引重载一次 OpenClaw Gateway');
+        } else {
+          state.gatewayPluginAligned = true;
+          state.status = 'up_to_date';
+          state.target = null;
+          closeDrawer();
+          render();
+          toast('应用中心已平滑更新至 v' + state.currentVersion + '，无需重载 Gateway');
+        }
+      }, 650);
+    }
+
+    function render() {
+      renderChrome();
+      renderWorkspace();
+      if (state.drawerOpen) renderDrawer();
+    }
+
+    // Event wiring
+    document.querySelectorAll('[data-page]').forEach(el => {
+      el.addEventListener('click', () => {
+        state.page = el.dataset.page;
+        render();
+      });
+    });
+
+    $('topbar-update-pill').onclick = () => openDrawer('update');
+    $('btn-sidebar-version').onclick = () => openDrawer('update');
+    $('btn-tasks-pill').onclick = () => toast(state.status === 'blocked_busy' ? '当前正在执行：' + state.busyTaskName : '当前没有进行中的应用安装任务');
+    $('drawer-backdrop').onclick = closeDrawer;
+    $('scenario-select').onchange = e => {
+      applyScenario(e.target.value);
+      toast('已切换模拟状态：' + e.target.options[e.target.selectedIndex].text);
+    };
+    $('btn-toggle-theme').onclick = () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = state.theme;
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.drawerOpen) closeDrawer();
+    });
+
+    applyScenario('available_daemon');
+  })();
+  </script>
+</body>
+</html>

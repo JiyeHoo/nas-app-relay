@@ -114,7 +114,7 @@ function readPax(bytes) {
   return {path}
 }
 
-async function scan(file, binary, staging, signal) {
+async function scan(file, binary, staging, signal, { checkPath, limit = maxBytes } = {}) {
   signal?.throwIfAborted()
   const input = compose(createReadStream(file), createGunzip())
   if (signal) addAbortSignal(signal, input)
@@ -139,6 +139,7 @@ async function scan(file, binary, staging, signal) {
         if (directory && size) throw archiveError('目录成员不能包含数据')
         const path = binaryArchivePath(metadata?.path ?? header.name, directory)
         metadata = undefined
+        checkPath?.(path, directory)
         if (members.has(path) || (!directory && parents.has(path))) throw archiveError('成员路径重复或冲突')
         for (let parent = dirname(path); parent !== '.'; parent = dirname(parent)) {
           if (members.get(parent) === 'file') throw archiveError('父目录路径冲突')
@@ -146,7 +147,7 @@ async function scan(file, binary, staging, signal) {
         }
         members.set(path, directory ? 'directory' : 'file')
         total += size
-        if (total > maxBytes) throw archiveError('解压大小超过限制')
+        if (total > limit) throw archiveError('解压大小超过限制')
         if (staging) {
           const target = join(staging, path)
           mkdirSync(directory ? target : dirname(target), { mode: 0o700, recursive: true })
@@ -158,7 +159,7 @@ async function scan(file, binary, staging, signal) {
     }
     if (metadata || !zeroes(await reader.read(blockSize))) throw archiveError('归档结束标记不完整')
     await reader.finish()
-    if (members.get(binary) !== 'file') throw archiveError('缺少清单中指定的普通二进制文件')
+    if (binary && members.get(binary) !== 'file') throw archiveError('缺少清单中指定的普通二进制文件')
   } finally { input.destroy() }
 }
 
@@ -180,4 +181,10 @@ export async function installSingleBinary(staging, file, strategy, { signal } = 
   if (!lstatSync(binary, { throwIfNoEntry: false })?.isFile() || realpathSync(binary) !== binary)
     throw new Error('指定二进制文件不在暂存目录内')
   chmodSync(binary, 0o700)
+}
+
+export async function extractConsoleArchive(file, staging, {checkPath, limit, signal}) {
+  staging = realpathSync(privateDirectory(staging))
+  if (readdirSync(staging).length) throw new Error('应用中心安装需要空的暂存目录')
+  await scan(file, null, staging, signal, {checkPath, limit})
 }

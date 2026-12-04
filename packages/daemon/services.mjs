@@ -1,3 +1,4 @@
+import { createConsoleUpdate } from './console-update.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -212,6 +213,8 @@ export function createServices(store, overrides={}) {
     }); } finally { if (settings) configuring = false; }
   }
 
+  const consoleUpdate = createConsoleUpdate(store,runner,{fetchImpl:overrides.fetchCatalog});
+
   async function handle({req,res,pathname,body}) {
     const {method}=req;
     if (configuring && method!=='GET') throw httpError(409,'CONFIG_BUSY','正在更新入口，请稍后再试');
@@ -329,7 +332,7 @@ export function createServices(store, overrides={}) {
     throw httpError(404,'NOT_FOUND','找不到该接口');
   }
   return {
-    runner, supervisor, telemetry, handle, listTemplates:catalog,
+    runner, supervisor, telemetry, handle, consoleUpdate, listTemplates:catalog,
     storeMedia:(appId, sha256)=>readStoreMedia(store,appId,sha256,{fetchImpl:overrides.fetchStoreMedia}),
     listApps() {
       const apps=store.apps();
@@ -355,6 +358,6 @@ export function createServices(store, overrides={}) {
       await Promise.allSettled(store.apps().filter(a=>a.managementMode==='managed' && a.autoStart && a.desiredState==='running')
         .map(app=>supervisor.restore(app)));
     },
-    async close() { await runner.close(); await supervisor.close(); },
+    async close() { consoleUpdate.close(); await runner.close(); await supervisor.close(); },
   };
 }

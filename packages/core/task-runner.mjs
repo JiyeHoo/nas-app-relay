@@ -1,3 +1,4 @@
+import { consoleUpdateBusy } from './console-transaction.mjs';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, unlinkSync, openSync, closeSync, writeSync, constants, fstatSync } from 'node:fs';
@@ -82,6 +83,7 @@ export class TaskRunner {
   acquire(appId, taskId) {
     if (this.closing) throw fault(503,'CLOSING','服务正在关闭');
     withFileLock(this.store.paths.locks,'reserve', () => {
+      if (consoleUpdateBusy(this.store)) throw fault(409,'SELF_UPDATE_IN_PROGRESS','应用中心正在更新，请稍后再试');
       const busy = this.currentLock(appId);
       if (busy) throw Object.assign(fault(409,'APP_BUSY','应用已有操作正在进行'), {taskId:busy.taskId});
       writeJson(this.lockPath(appId),{pid:process.pid,processIdentity:processIdentity(),session:this.session,taskId});

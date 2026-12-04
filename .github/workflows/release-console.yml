@@ -1,0 +1,31 @@
+name: Release NAS App Relay
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: node scripts/build-release.mjs "$GITHUB_REF_NAME"
+      - name: Check package install
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          stage="$(mktemp -d)"
+          tar -xzf "dist/nas-app-relay-console-$GITHUB_REF_NAME.tar.gz" -C "$stage"
+          NAS_RELAY_NO_OPENCLAW_EDIT=1 NAS_RELAY_ROOT="$stage/installed" sh "$stage/nas-app-relay/scripts/install.sh"
+          node --check "$stage/installed/current/packages/daemon/main.mjs"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "迅雷 NAS 应用中心 $GITHUB_REF_NAME" --generate-notes dist/*.tar.gz dist/SHA256SUMS dist/release-entry.json
+          stage="$(mktemp -d)"
+          gh release download "$GITHUB_REF_NAME" --dir "$stage"
+          (cd "$stage" && sha256sum -c SHA256SUMS)

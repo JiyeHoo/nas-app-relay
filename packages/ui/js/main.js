@@ -7,12 +7,14 @@ import { existingService, installMethod, newWizard, strategyFits, suggestedSlug 
 import { taskSummary } from './task-summary.js'
 import { updateStoreMedia } from './store-media.js'
 
+import { consoleUpdateDrawer, updateActive, updateNotice } from './console-update.js'
+
 const $ = id => document.getElementById(id)
 const state = {
   browserOrigin: location.origin,
   page: Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'apps',
   apps: [], templates: [], tasks: [], routes: null, doctor: null, config: null,
-  store:null, storeRefreshing:false, storeOffline:false,
+  consoleUpdate:null, store:null, storeRefreshing:false, storeOffline:false,
   storage:null, telemetry:null, telemetryHistory:[], checking:null, preference:'system',
   category:'all', drawer: null, detection: null, checks: Object.create(null), logs: Object.create(null), change:null,
 }
@@ -60,6 +62,16 @@ function showNav() {
     $('storage-card').innerHTML = storageCard(state.doctor.disk,state.storage)
   }
   showTaskTrigger()
+  const update = updateNotice(state.consoleUpdate)
+  const trigger = $('console-update-trigger')
+  const version = $('sidebar-console-version')
+  trigger.hidden = !update
+  trigger.innerHTML = update?.[0] ?? ''
+  trigger.classList.toggle('warn',update?.[1] === 'warn')
+  version.hidden = !state.consoleUpdate
+  version.innerHTML = state.consoleUpdate ? '应用中心 v' + esc(state.consoleUpdate.version) +
+    (update ? ' <i class="console-update-dot" aria-label="有更新消息"></i>' : '') : ''
+  if (update) $('mobile-nav').querySelector('[data-nav=settings]')?.insertAdjacentHTML('beforeend','<i class="console-update-dot" aria-label="有更新消息"></i>')
 }
 function render() {
   showNav()
@@ -76,7 +88,8 @@ function draw() {
   backdrop.classList.toggle('open', open)
   if (open) {
     el.dataset.type=state.drawer.type
-    el.innerHTML = state.drawer.type==='directory' ? directoryPicker(state) : drawerContent(state)
+    el.innerHTML = state.drawer.type==='directory' ? directoryPicker(state) :
+      state.drawer.type==='console-update' ? consoleUpdateDrawer(state) : drawerContent(state)
     if (state.drawer.type === 'install') updateInstall(true)
   }
   el.classList.toggle('open',open)
@@ -162,12 +175,13 @@ async function refresh(withDoctor = false) {
   const sequence = ++refreshSequence
   const revision = catalogRevision
   const activity = activitySequence
-  const [live,templates,config,doctor,storage] = await Promise.all([
+  const [live,templates,config,doctor,storage,consoleUpdate] = await Promise.all([
     readActivity(), api('templates'), api('system/config'),
     withDoctor || !state.doctor ? api('system/doctor') : state.doctor, retrieveStorage(),
+    api('system/self-update').catch(()=>state.consoleUpdate),
   ])
   if (sequence !== refreshSequence) return
-  Object.assign(state,{config,doctor,storage})
+  Object.assign(state,{config,doctor,storage,consoleUpdate})
   if (activity === activitySequence) Object.assign(state,live)
   if (revision === catalogRevision) readCatalog(templates)
   diskSampleAt=Date.now()
@@ -479,6 +493,44 @@ async function followTask(response) {
   openDrawer('tasks',response.taskId,fromHistory)
   observeTask(response.taskId)
 }
+const updatePath='system/self-update'
+let updatePolling
+function paintConsoleUpdate(data, drawDetails=true) {
+  const changed=JSON.stringify(state.consoleUpdate)!==JSON.stringify(data)
+  state.consoleUpdate=data
+  if (!changed) return
+  if (state.page==='settings' && !document.querySelector('#config-form :focus,#store-config-form :focus')) render()
+  else showNav()
+  if (drawDetails && state.drawer?.type==='console-update' && !document.activeElement?.closest('#console-update-form')) draw()
+}
+function pollConsoleUpdate(txId) {
+  if (updatePolling) return
+  const started=Date.now()
+  let switchingAt
+  updatePolling=setInterval(async()=>{
+    if (Date.now()-started>250000 || (switchingAt && Date.now()-switchingAt>45000)) {
+      clearInterval(updatePolling); updatePolling=null
+      toast('控制台仍在重连，可稍后重新打开页面查看结果。')
+      return
+    }
+    try {
+      const data=await api(updatePath+'/status')
+      if (data.tx?.txId!==txId) return
+      if (['switching','recovering'].includes(data.tx.phase)) switchingAt ??= Date.now()
+      paintConsoleUpdate(data)
+      if (!updateActive(data)) {
+        clearInterval(updatePolling); updatePolling=null
+        if (data.tx.phase==='succeeded') {
+          try { sessionStorage.setItem('nas-relay-update-completed',data.version) } catch {}
+          location.reload()
+        }
+      }
+    } catch(error) {
+      if (error.status===404 && (switchingAt || state.consoleUpdate?.tx?.toVersion?.startsWith('3.2.') || state.consoleUpdate?.tx?.toVersion?.startsWith('3.0.') || state.consoleUpdate?.tx?.toVersion?.startsWith('3.1.'))) { clearInterval(updatePolling); updatePolling=null; location.reload() }
+    }
+  },1500)
+}
+
 async function act(button) {
   const {action, id, channel, version} = button.dataset
   const app = state.apps.find(a=>a.id===id)
@@ -521,6 +573,22 @@ async function act(button) {
       return
     }
     case 'library': navigate('library'); return
+    case 'console-update-open': openDrawer('console-update','detail'); return
+    case 'console-update-confirm': openDrawer('console-update','confirm'); return
+    case 'console-update-offline': openDrawer('console-update','offline'); return
+    case 'console-update-rollback': openDrawer('console-update','rollback'); return
+    case 'console-update-check': {
+      const data=await api(updatePath+'/check','POST',{})
+      paintConsoleUpdate(data)
+      if (data.candidate && !state.drawer) openDrawer('console-update','detail')
+      else if (!data.checkError && !state.drawer) toast('已完成更新检查')
+      return
+    }
+    case 'console-update-toggle':
+      paintConsoleUpdate(await api(updatePath+'/config','PATCH',{checkEnabled:!state.consoleUpdate.config.checkEnabled})); return
+    case 'console-update-skip':
+      paintConsoleUpdate(await api(updatePath+'/config','PATCH',{skippedVersion:state.consoleUpdate.candidate.version}),false)
+      closeDrawer(); return
     case 'refresh': await refresh(true); return
     case 'refresh-store': await refreshStore(); return
     case 'reset-store-source': {
@@ -609,6 +677,20 @@ async function act(button) {
   }
 }
 async function submit(form) {
+  if (form.id==='console-update-form') {
+    const mode=state.drawer?.id
+    const data=state.consoleUpdate
+    const fields=new FormData(form)
+    const body={confirmRestart:true}
+    if (mode==='offline') Object.assign(body,{sourcePath:fields.get('sourcePath').trim(),sha256:fields.get('sha256').trim().toLowerCase()})
+    else if (mode==='rollback') body.targetRelease=data.previous.releaseHash
+    else body.version=data.candidate.version
+    const result=await api(updatePath+(mode==='rollback'?'/rollback':'/apply'),'POST',body)
+    openDrawer('console-update','detail')
+    paintConsoleUpdate(await api(updatePath+'/status').catch(()=>({...data,tx:{txId:result.txId,phase:result.phase,fromVersion:data.version}})))
+    pollConsoleUpdate(result.txId)
+    return
+  }
   const data = new FormData(form), id = form.dataset.id
   if (form.id==='mkdir-form') {
     const picker=state.drawer
@@ -744,7 +826,19 @@ window.addEventListener('pagehide',()=> { for (const close of watchers.values())
 window.addEventListener('pageshow',event=>{ if(event.persisted) refresh().catch(err=>toast(err.message)) })
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon)
 showNav()
+setInterval(()=>{
+  if (document.hidden || updatePolling || !state.config) return
+  api(updatePath+'/status').then(data=>paintConsoleUpdate(data)).catch(()=>{})
+},12000)
 refresh(true).then(()=>{
+  try {
+    const version=sessionStorage.getItem('nas-relay-update-completed')
+    if (version) {
+      sessionStorage.removeItem('nas-relay-update-completed')
+      toast('应用中心已更新至 v'+version)
+    }
+  } catch {}
+  if (updateActive(state.consoleUpdate)) pollConsoleUpdate(state.consoleUpdate.tx.txId)
   if (location.hash==='#tasks') { history.replaceState(null,'','#apps'); openDrawer('tasks') }
 }).catch(error=>{
   $('view').innerHTML='<div class="info-banner warn">' + esc(error.message) + '</div><div class="spaced">' + btn('重新连接','refresh') + '</div>'

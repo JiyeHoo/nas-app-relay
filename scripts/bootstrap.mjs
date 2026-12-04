@@ -1,78 +1,38 @@
 // Invoked by install.sh after checking the host runtime.
 import {
-  chmodSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync,
-  renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+  chmodSync, existsSync, readFileSync,
 } from 'node:fs';
-import { createHash, randomUUID } from 'node:crypto';
-import { dirname, join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore } from '../packages/core/state-store.mjs';
 import { privateDirectory } from '../packages/core/paths.mjs';
-import { syncDirectory, withFileLock, writePrivate } from '../packages/core/atomic-fs.mjs';
+import { withFileLock, writePrivate } from '../packages/core/atomic-fs.mjs';
 import { redactSecret } from '../packages/core/redact.mjs';
 import { legacyDshSettings } from '../packages/core/adopter.mjs';
 import { doctor } from '../packages/core/doctor.mjs';
 import { configLockTimeoutMs, discoverOpenClawConfig, readOpenClawPlugins, updateOpenClawPlugin } from '../packages/core/openclaw-config.mjs';
 
+import { currentRelease, replaceCurrent, stageConsoleRelease } from '../packages/core/console-release.mjs';
+import { finishConsoleRelease, consoleUpdateBusy } from '../packages/core/console-transaction.mjs';
+
 const source = fileURLToPath(new URL('../', import.meta.url));
-
-function stageRelease(releases) {
-  const stage = mkdtempSync(join(releases, '.stage-'));
-  const hash = createHash('sha256');
-  function copy(path) {
-    const from = join(source, path);
-    const to = join(stage, path);
-    const info = lstatSync(from);
-    if (info.isDirectory()) {
-      privateDirectory(to);
-      for (const child of readdirSync(from).sort()) {
-        if (!child.startsWith('.') && child !== 'node_modules') copy(join(path, child));
-      }
-    } else if (info.isFile()) {
-      const data = readFileSync(from);
-      hash.update(JSON.stringify([path, data.length]) + '\n').update(data);
-      privateDirectory(dirname(to));
-      writeFileSync(to, data, {flag:'wx', mode:info.mode & 0o111 ? 0o700 : 0o600});
-    } else throw new Error(`安装源码中存在不支持的特殊文件 ${path}`);
-  }
-  try {
-    for (const path of ['package.json', 'packages', 'scripts', 'templates', 'examples/dsh-relay']) {
-      if (path !== 'templates' || existsSync(join(source, path))) copy(path);
-    }
-    const version = hash.digest('hex');
-    const dir = join(releases, version);
-    if (!existsSync(dir)) renameSync(stage, dir);
-    return dir;
-  } finally { rmSync(stage, {recursive:true, force:true}); }
-}
-
-function switchCurrent(root, target) {
-  const next = join(root, '.current-' + randomUUID());
-  symlinkSync(target, next);
-  try { renameSync(next, join(root, 'current')); syncDirectory(root); }
-  finally { rmSync(next, {force: true}); }
-}
 
 function installRelease(store, configPath, manageDaemon) {
   const root = store.root;
-  const current = join(root, 'current');
-  const existing = lstatSync(current, {throwIfNoEntry:false});
-  const previous = existing?.isSymbolicLink() ? readlinkSync(current) : null;
-  if (existing && !/^console-releases\/[a-f0-9]{64}$/.test(previous || '')) {
-    throw new Error('current 已由其他部署使用，请选用独立 NAS_RELAY_ROOT');
-  }
-  const dir = stageRelease(privateDirectory(join(root, 'console-releases')));
-  const next = relative(root, dir);
+  if (consoleUpdateBusy(store)) throw new Error('应用中心更新进行中，请稍后再试');
+  const previous = currentRelease(root);
+  const { target: next } = stageConsoleRelease(root, source);
+  const dir = join(root,next);
   const bin = privateDirectory(join(root, 'bin'));
   let result;
-  if (next !== previous) switchCurrent(root, next);
+  if (next !== previous) replaceCurrent(root, next);
   try {
     for (const [name, file] of Object.entries({'nas-relay':'cli/bin.mjs','nas-relayd':'daemon/main.mjs'})) {
       const path = join(bin, name);
       const wrapper = '#!/bin/sh\nset -eu\numask 077\n' +
         'NAS_RELAY_ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd -P)\nexport NAS_RELAY_ROOT\n' +
         `exec node "$NAS_RELAY_ROOT/current/packages/${file}" "$@"\n`;
-      if (existing && existsSync(path) && readFileSync(path, 'utf8') === wrapper) continue;
+      if (previous && existsSync(path) && readFileSync(path, 'utf8') === wrapper) continue;
       writePrivate(path, wrapper);
       chmodSync(path, 0o700);
     }
@@ -80,12 +40,10 @@ function installRelease(store, configPath, manageDaemon) {
       result = updateOpenClawPlugin({root, configPath, releaseDir:dir, manageDaemon});
     }
   } catch (error) {
-    if (next !== previous) {
-      if (previous) switchCurrent(root, previous);
-      else unlinkSync(current);
-    }
+    if (next !== previous) replaceCurrent(root, previous);
     throw error;
   }
+  if (next !== previous) finishConsoleRelease(store, next, previous);
   // Once the gateway config is committed, its plugin and current must stay
   // on the same release even if persisting the daemon's config path fails.
   if (result) {

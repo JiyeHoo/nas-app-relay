@@ -28,7 +28,12 @@ function tellGateway(type) {
   });
 }
 
-for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+process.once('SIGINT',stop);
+process.once('SIGTERM',async()=>{
+  try {
+    if (managed && services.consoleUpdate.restarting()) await tellGateway('relay-self-update-restart');
+  } finally { await stop(); }
+});
 if (managed) process.once('disconnect', () => {
   // A killed Gateway cannot enforce its normal SIGTERM deadline. The next
   // daemon recovers incomplete operations from the on-disk transaction markers.
@@ -45,7 +50,10 @@ try {
       server.once('error',reject);
       server.listen(store.config().daemon.port, '127.0.0.1',resolve);
     });
-    if (!stopping) await services.recover();
+    if (!stopping) {
+      services.consoleUpdate.startup();
+      await services.recover();
+    }
     if (!stopping) {
       services.ready = true;
       await tellGateway('relay-ready');

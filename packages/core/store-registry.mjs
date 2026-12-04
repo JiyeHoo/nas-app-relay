@@ -6,11 +6,17 @@ import { fetchTrusted, mirrorUrl } from './store-http.mjs'
 import { DEFAULT_STORE_CONFIG, validateStoreConfig } from './store-urls.mjs'
 import { maxIconBytes, maxScreenshotBytes, maxScreenshots, validMediaPath } from './store-image.mjs'
 
+import { validateConsoleManifest } from './console-manifest.mjs'
+
 const indexLimit = 2 * 1024 * 1024
 const cacheLimit = indexLimit + 16 * 1024
 const active = new Map()
 const settingsFor = store => validateStoreConfig(store.config().store ?? DEFAULT_STORE_CONFIG)
-const cachePath = store => join(store.paths.state, 'store-cache.json')
+const cachePath = (store, official = false) => join(store.paths.state, official ? 'console-store-cache.json' : 'store-cache.json')
+function platform(value) {
+  try { return value ? validateConsoleManifest(value) : null }
+  catch { return null }
+}
 const fault = (message, status = 502, code = 'STORE_REFRESH_FAILED') => Object.assign(new Error(message), { status, code })
 
 function mediaReference(appId, item, kind) {
@@ -63,16 +69,16 @@ function validatedApps(entries) {
   return { apps, skipped }
 }
 
-function readCache(store, settings) {
+function readCache(store, settings, official = false) {
   try {
-    const cache = JSON.parse(readPrivate(cachePath(store), cacheLimit))
+    const cache = JSON.parse(readPrivate(cachePath(store, official), cacheLimit))
     if (cache?.registryUrl !== settings.registryUrl || !Array.isArray(cache?.apps) ||
         typeof cache.fetchedAt !== 'string' || !Number.isFinite(Date.parse(cache.fetchedAt))) return null
     const { apps } = validatedApps(cache.apps)
     if (cache.apps.length && !apps.length) return null
     // Older releases cached the ETag but discarded media. Refetch the index once.
-    const etag = cache.media && typeof cache.media === 'object' && !Array.isArray(cache.media) ? cache.etag : null
-    return { ...cache, apps, media: validatedMedia(cache.media, apps), etag }
+    const etag = cache.media && typeof cache.media === 'object' && !Array.isArray(cache.media) && Object.hasOwn(cache,'console') ? cache.etag : null
+    return { ...cache, apps, media: validatedMedia(cache.media, apps), etag, console:platform(cache.console) }
   } catch { return null }
 }
 
@@ -120,7 +126,7 @@ async function readIndex(response) {
   if (index?.schemaVersion !== 1 || !Array.isArray(index.apps)) throw new Error('商店索引格式无效')
   const result = validatedApps(index.apps)
   if (index.apps.length && !result.apps.length) throw new Error('商店索引中没有有效的应用')
-  return { ...result, media: validatedMedia(index.media, result.apps) }
+  return { ...result, media: validatedMedia(index.media, result.apps), console:platform(index.platform?.console) }
 }
 
 function validETag(value) {
@@ -134,18 +140,18 @@ async function fetchIndex(url, { cache, mirrorPrefix, fetchImpl, signal }) {
     ...(etag && { headers: { 'If-None-Match': etag } }),
   })
   try {
-    if (response.status === 304 && etag) return { apps: cache.apps, media: cache.media, etag, skipped: 0 }
+    if (response.status === 304 && etag) return { apps: cache.apps, media: cache.media, console:cache.console, etag, skipped: 0 }
     if (response.status !== 200) throw new Error(`商店返回 HTTP ${response.status}`)
-    const { apps, media, skipped } = await readIndex(response)
+    const { apps, media, skipped, console } = await readIndex(response)
     const received = response.headers?.get('etag')
-    return { apps, media, skipped, etag: validETag(received) ? received : null }
+    return { apps, media, console, skipped, etag: validETag(received) ? received : null }
   } finally {
     await response.body?.cancel().catch(() => {})
   }
 }
 
-async function refresh(store, settings, { fetchImpl, listBuiltin }) {
-  const previous = readCache(store, settings)
+async function refresh(store, settings, { fetchImpl, listBuiltin, official }) {
+  const previous = readCache(store, settings, official)
   const direct = new URL(settings.registryUrl).href
   const mirror = mirrorUrl(direct, settings.githubMirrorPrefix)
   const deadline = AbortSignal.timeout(15000)
@@ -167,13 +173,14 @@ async function refresh(store, settings, { fetchImpl, listBuiltin }) {
     }
   }
   const { apps, media, etag, skipped } = received
-  const cache = { registryUrl: settings.registryUrl, requestUrl, fetchedAt: new Date().toISOString(), apps, media, etag }
+  const cache = { registryUrl: settings.registryUrl, requestUrl, fetchedAt: new Date().toISOString(), apps, media, etag, console:received.console }
   withFileLock(store.paths.locks, 'store-cache', () => {
-    if (!isDeepStrictEqual(settings, settingsFor(store))) {
+    if (!official && !isDeepStrictEqual(settings, settingsFor(store))) {
       throw fault('应用商店设置已更新，请重新刷新。', 409, 'STORE_CONFIG_CHANGED')
     }
-    writePrivate(cachePath(store), JSON.stringify(cache) + '\n')
+    writePrivate(cachePath(store, official), JSON.stringify(cache) + '\n')
   })
+  if (official) return { manifest:cache.console, fetchedAt:cache.fetchedAt }
   if (skipped) console.warn(`应用商店已跳过 ${skipped} 条无效或重复的清单`)
   const builtins = listBuiltin()
   const old = new Map(catalog(settings, previous, builtins).templates.map(({ source, ...app }) => [app.id, app]))
@@ -187,11 +194,19 @@ async function refresh(store, settings, { fetchImpl, listBuiltin }) {
   return { ...next, added, updated }
 }
 
-export function refreshCatalog(store, { fetchImpl, listBuiltin = listTemplates } = {}) {
-  const settings = settingsFor(store)
-  const key = JSON.stringify([cachePath(store), settings.registryUrl, settings.githubMirrorPrefix])
+export function getConsoleCatalog(store) {
+  const primary = readCache(store, DEFAULT_STORE_CONFIG, true)
+  const regular = readCache(store, DEFAULT_STORE_CONFIG)
+  const trusted = [primary, regular].filter(item => item?.requestUrl === DEFAULT_STORE_CONFIG.registryUrl)
+    .sort((left,right) => Date.parse(right.fetchedAt) - Date.parse(left.fetchedAt))[0]
+  return { manifest:trusted?.console, fetchedAt:trusted?.fetchedAt }
+}
+
+export function refreshCatalog(store, { fetchImpl, listBuiltin = listTemplates, official = false } = {}) {
+  const settings = official ? DEFAULT_STORE_CONFIG : settingsFor(store)
+  const key = JSON.stringify([cachePath(store, official), settings.registryUrl, settings.githubMirrorPrefix])
   if (active.has(key)) return active.get(key)
-  const pending = refresh(store, settings, { fetchImpl, listBuiltin }).finally(() => active.delete(key))
+  const pending = refresh(store, settings, { fetchImpl, listBuiltin, official }).finally(() => active.delete(key))
   active.set(key, pending)
   return pending
 }

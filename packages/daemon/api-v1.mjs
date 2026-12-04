@@ -56,6 +56,23 @@ export async function handleApi(ctx) {
     res.end(method === 'HEAD' ? undefined : bytes);
     return;
   }
+  if (pathname === '/system/self-update' || pathname.startsWith('/system/self-update/')) {
+    const updater = services.consoleUpdate;
+    if (!updater) throw httpError(404,'NOT_FOUND','找不到该接口');
+    if (method === 'GET' && [ '/system/self-update', '/system/self-update/status' ].includes(pathname)) {
+      return {body:updater.status(req.headers['x-relay-plugin-hash'])};
+    }
+    if (method === 'POST' && pathname === '/system/self-update/check') {
+      return {body:await updater.check(true)};
+    }
+    if (method === 'PATCH' && pathname === '/system/self-update/config') {
+      return {body:updater.configure(body)};
+    }
+    if (method === 'POST' && [ '/system/self-update/apply', '/system/self-update/rollback' ].includes(pathname)) {
+      return {status:202,body:updater.start(pathname.endsWith('/rollback') ? 'rollback' : 'upgrade',body)};
+    }
+    throw httpError(404,'NOT_FOUND','找不到该接口');
+  }
   if (pathname === '/system/storage') {
     if (method === 'GET') return {body:await readStorageStatus(store)};
     if (method === 'PATCH') {

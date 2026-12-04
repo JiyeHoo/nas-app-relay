@@ -7,6 +7,8 @@ import { readPrivate, writePrivate, readJson, writeJson, withFileLock, syncDirec
 import { buildRoutes } from './route-publisher.mjs'
 import { DEFAULT_STORE_CONFIG, validateStoreConfig } from './store-urls.mjs'
 
+import { defaultSelfUpdate, validSelfUpdate } from './console-manifest.mjs'
+
 const keys = ['console-session', 'relay-session', 'internal-bridge']
 
 function defaultConfig(options) {
@@ -23,11 +25,13 @@ function defaultConfig(options) {
     openclaw: { configPath, legacyDshMount: false },
     ui: { defaultTheme: 'system' },
     store: { ...DEFAULT_STORE_CONFIG },
+    selfUpdate: { ...defaultSelfUpdate },
   }
 }
 
 function validateConfig(config) {
   validateStoreConfig(config.store)
+  if (!validSelfUpdate(config.selfUpdate)) throw new Error('应用中心更新设置无效')
   if (config.storage !== undefined && (!isAbsolute(config.storage?.defaultDataRoot ?? '') ||
       !/^(?:system|[a-f0-9]{24})$/.test(config.storage?.defaultVolumeId ?? ''))) throw new Error('默认数据盘配置无效')
   const { min, max } = config.portRange ?? {}
@@ -94,6 +98,8 @@ export function createStore(directory, options = {}) {
   locked(() => {
     recover()
     const config = existsSync(configPath) ? readJson(configPath) : defaultConfig(options)
+    const migrateSelfUpdate = config.selfUpdate === undefined
+    if (migrateSelfUpdate) config.selfUpdate = { ...defaultSelfUpdate }
     const migrateStore = config.store === undefined
     if (migrateStore) config.store = { ...DEFAULT_STORE_CONFIG }
     const registry = existsSync(appsPath) ? readJson(appsPath) : { apps: [], revision: 0 }
@@ -114,7 +120,7 @@ export function createStore(directory, options = {}) {
     const expected = buildRoutes(config, registry.apps, Math.max(1, revision), registry.routeUpdatedAt ?? registry.updatedAt)
     if (!routes || !existsSync(configPath) || !existsSync(appsPath) || JSON.stringify(routes) !== JSON.stringify(expected)) {
       commit(config, registry.apps, revision + 1)
-    } else if (migrateStore) {
+    } else if (migrateStore || migrateSelfUpdate) {
       commit(config, registry.apps, revision + 1, routes)
     }
   })

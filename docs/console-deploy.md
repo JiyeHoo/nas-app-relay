@@ -12,7 +12,7 @@
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf nas-app-relay-console-v3.0.tar.gz
+tar -xzf nas-app-relay-console-v3.3.0.tar.gz
 cd nas-app-relay
 ```
 
@@ -42,7 +42,7 @@ nas-relay doctor
 <details>
 <summary>更新、独立守护进程与离线准备</summary>
 
-- **更新控制台。** 用新版源码和同一个私有目录重新执行安装，随后重载 Gateway。代码位于 `console-releases/<sha256>/`，CLI 和守护进程从 `current` 启动。Gateway 加载与本次版本对应的插件目录。改写配置前会用 OpenClaw 验证候选配置，并将备份保存到 `state/backups/`。回退控制台代码时，要同时恢复对应的插件加载路径和 `current` 指向。
+- **更新控制台。** v3.3.0 起可在「存储与设置 → 应用中心版本与更新」查看和手动安装新版。更早的版本使用同一个私有目录重新执行一次安装，随后重载 Gateway。代码位于 `console-releases/<sha256>/`，CLI 和守护进程从 `current` 启动。Gateway 加载与本次版本对应的插件目录。改写配置前会用 OpenClaw 验证候选配置，并将备份保存到 `state/backups/`。回退控制台代码时，要同时恢复对应的插件加载路径和 `current` 指向。
 - **交给已有服务管理器。** 已有独立守护进程正在监听时，插件会使用该实例。要长期独立托管，可执行 `NAS_RELAY_MANAGE_DAEMON=0 sh scripts/install.sh`、重载 Gateway，再让服务管理器随容器启动 `$NAS_RELAY_ROOT/bin/nas-relayd`。临时可在单独终端运行 `nas-relay serve`。若从已有服务管理器移交给 Gateway，先停用原服务的自动启动和当前实例。重装时不指定变量会沿用此前的托管设置。
 - **访问地址。** 在可信局域网或已有 HTTPS 入口登录。管理 API 默认监听容器回环端口 3099。仅当已有代理会省略端口时，在「存储与设置」的高级网络选项填写对应主机名。日常安装托管应用、开关应用入口无需重载 Gateway。
 - **离线准备。** `NAS_RELAY_NO_OPENCLAW_EDIT=1 sh scripts/install.sh` 可提前放置代码并初始化私有目录，之后还需在 Gateway 环境执行完整安装。控制台页面、图标、二维码和使用指南随程序提供。NAS 无法下载应用制品时，可先[导入官方离线包](#nas-离线安装-dsh)。

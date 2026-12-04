@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles/v3-dashboard.css">
   <link rel="stylesheet" href="./styles/drawers.css">
   <link rel="stylesheet" href="./styles/storage-settings.css">
+  <link rel="stylesheet" href="./styles/console-update.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -20,12 +21,14 @@
     <nav class="nav-list" id="desktop-nav" aria-label="应用"></nav>
     <div class="nav-group-title">帮助与系统</div><nav class="nav-list" id="system-nav" aria-label="帮助与系统"></nav>
     <div class="sidebar-footer"><button type="button" class="disk-mini" data-nav="settings" id="storage-card" aria-label="管理存储空间"><span class="storage-top">存储空间</span><span class="storage-sub">正在读取…</span></button></div>
+    <button type="button" class="btn ghost" id="sidebar-console-version" data-nav="settings" data-section="console-update-card" hidden></button>
     <span id="revision" hidden></span>
   </aside>
   <div class="main main-col">
     <header class="topbar">
       <div class="topbar-left"><h1 id="page-title" tabindex="-1">我的应用</h1><p class="sr-only" id="page-sub"></p></div>
       <div class="topbar-right">
+        <button type="button" class="btn sm console-update-pill" id="console-update-trigger" data-action="console-update-open" aria-haspopup="dialog" hidden></button>
         <button type="button" class="task-pill-btn" id="task-trigger" data-action="tasks" aria-haspopup="dialog"><span data-icon="tasks"></span><span id="task-label">安装进度</span></button>
         <button type="button" class="btn ghost icon-btn" data-nav="guide" title="使用指南" aria-label="使用指南"><span data-icon="guide"></span></button>
         <button type="button" class="btn hide-mob" data-action="adopt"><span data-icon="link"></span>接入其他应用</button>

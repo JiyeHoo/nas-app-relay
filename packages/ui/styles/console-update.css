@@ -1,0 +1,20 @@
+#console-update-trigger[hidden], #sidebar-console-version[hidden] { display:none; }
+.console-update-pill { white-space:nowrap; color:var(--brand); border-color:currentColor; }
+.console-update-pill.warn { color:var(--warn, #a15c13); }
+#sidebar-console-version { display:flex; align-items:center; gap:7px; margin-top:8px; font-size:.8rem; }
+.console-update-dot { width:6px; height:6px; border-radius:50%; background:var(--brand); flex:none; }
+.console-update-card { margin-block:16px; }
+.console-update-meta { color:var(--muted); }
+.console-update-option { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; }
+.console-update-option small, .console-update-form label { display:block; }
+.console-update-actions, .drawer-foot { flex-wrap:wrap; }
+.console-update-actions { display:flex; gap:8px; margin-top:12px; }
+.console-update-form { display:grid; gap:14px; }
+.console-update-form input { display:block; width:100%; margin-top:5px; }
+.console-update-progress { display:grid; gap:8px; }
+.console-update-progress progress { width:100%; accent-color:var(--brand); }
+.console-update-drawer ul { padding-inline-start:1.4em; }
+@media(max-width:640px) {
+  .console-update-pill { max-width:88px; overflow:hidden; text-overflow:ellipsis; font-size:11px; padding-inline:7px; }
+  .topbar:has(.console-update-pill:not([hidden])) .topbar-right { gap:4px; }
+}

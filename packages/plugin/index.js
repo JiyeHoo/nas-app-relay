@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { join, isAbsolute } from 'node:path'
 import { readPrivate } from '../core/atomic-fs.mjs'
 import { originAllowed, safeRequestPath, signSession, verifySession } from '../core/security.mjs'
@@ -66,6 +67,11 @@ function applicationTarget(info, allowLegacy) {
 export default {
   id: 'nas-app-relay',
   register(api) {
+    let pluginHash
+    try {
+      const meta = JSON.parse(readPrivate(fileURLToPath(new URL('../../release-meta.json',import.meta.url)),4096))
+      if (/^[a-f0-9]{64}$/.test(meta.pluginHash ?? '')) pluginHash=meta.pluginHash
+    } catch { /* Source checkouts and legacy releases have no metadata. */ }
     const { relayRoot, legacyDshMount = false, manageDaemon = false } = api.pluginConfig ?? {}
     if (typeof relayRoot !== 'string' || !isAbsolute(relayRoot)) throw new Error('relayRoot must be an absolute path')
     const getSnapshot = hotRoutes(relayRoot)
@@ -140,7 +146,7 @@ export default {
         return respond(res, 204, { 'Set-Cookie': sessionCookie(consoleCookie, '', consoleMount, deployment.secure, 0) })
       }
       return proxy.forward(req, res, {
-        deployment, mount: consoleMount, relative, path: relative + query, upstream: snapshot.daemonTarget,
+        deployment, mount: consoleMount, relative, path: relative + query, upstream: snapshot.daemonTarget, pluginHash,
       })
     }
 

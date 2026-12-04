@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { validateTemplate } from './lib/template-schema.mjs';
 import { maxIconBytes, maxScreenshotBytes, maxScreenshots, validMediaPath, verifiedImageType } from './lib/store-image.mjs';
 
+import { validateConsoleManifest } from './lib/console-manifest.mjs';
+
 const appsDir = new URL('../apps/', import.meta.url);
 const indexPath = new URL('../index.json', import.meta.url);
 const maxBytes = 2 * 1024 * 1024;
@@ -81,6 +83,10 @@ function buildIndex() {
 
   const fields = {schemaVersion:1, storeName:'NAS App Relay 社区应用商店',
     repo:process.env.GITHUB_REPOSITORY || 'JiyeHoo/nas-app-store', apps, media};
+  try {
+    const manifest=readJson(new URL('../platform/nas-app-relay.json',import.meta.url));
+    fields.platform={console:validateConsoleManifest(manifest)};
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
   let previous;
   try { previous = readJson(indexPath); } catch { /* Regenerate missing or invalid output. */ }
   if (previous && Number.isFinite(Date.parse(previous.generatedAt))) {
